@@ -333,7 +333,7 @@
     return pages;
   }
 
-  const BOXES = { land: { w: 842 - 80, h: 595 - 160 }, port: { w: 595 - 70, h: 842 - 170 } };
+  const BOXES = { land: { w: 842 - 80, h: 595 - 166 }, port: { w: 595 - 70, h: 842 - 172 } };
 
   function treeSVG(pg, notesH) {
     const nb = notesH ? { land: { w: BOXES.land.w, h: BOXES.land.h - notesH(842) }, port: { w: BOXES.port.w, h: BOXES.port.h - notesH(595) } } : BOXES;

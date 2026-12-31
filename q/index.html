@@ -173,7 +173,7 @@
     .sheet .stack { display: grid; gap: 8px; margin-top: 8px; }
     .sheet .small { font-size: .78rem; color: var(--soft); text-align: center; margin-top: 8px; line-height: 1.7; }
     .f label { display: block; font-size: .8rem; color: var(--soft); margin: 10px 2px 4px; }
-    .f input[type=text], .f input[type=email], .f textarea, .f select { width: 100%; border: 1.5px solid #DDE3EA; border-radius: 12px; padding: 10px 12px; font-size: 1rem; background: #fff; outline: none; }
+    .f input[type=text], .f input[type=email], .f input[type=tel], .f textarea, .f select { width: 100%; border: 1.5px solid #DDE3EA; border-radius: 12px; padding: 10px 12px; font-size: 1rem; background: #fff; outline: none; }
     .f input:focus, .f textarea:focus, .f select:focus { border-color: var(--teal); }
     .f textarea { min-height: 70px; resize: vertical; line-height: 1.7; }
     .f .two { display: flex; gap: 8px; } .f .two > div { flex: 1; }
@@ -217,7 +217,7 @@
         <p class="by" id="h-by"></p>
         <button class="mebtn" id="h-me" type="button" hidden></button>
         <div class="stats"><div><b id="h-n-fam"></b>عائلة</div><div><b id="h-n-tree"></b>شجرة</div><div><b id="h-n-ppl"></b>اسم</div></div>
-        <div class="stats st2" id="h-st2" hidden><div><b id="h-n-add"></b>إضافة على الأصل</div><div><b id="h-n-ed"></b>تعديل على الأصل</div><div><b id="h-n-wait"></b>تنتظر الموافقة</div></div>
+        <div class="stats st2" id="h-st2" hidden><div><b id="h-n-add"></b>اسم جديد</div><div><b id="h-n-ed"></b>تعديل معلومة</div><div><b id="h-n-wait"></b>تنتظر الموافقة</div></div>
         <a class="big sand" id="h-original" hidden target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span id="h-original-t">نزّل الملف الأصلي</span></a>
       </div>
       <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="h-q" type="search" placeholder="دوّر على اسم…" autocomplete="off"></div>
@@ -271,8 +271,8 @@
   <script src="/vendor/qrcode-generator-2.0.4.js"></script>
   <script src="/account.js?v=15"></script>
   <script src="/book-draw.js?v=9"></script>
-  <script src="/book-review.js?v=11"></script>
+  <script src="/book-review.js?v=12"></script>
   <script src="/book-pdf.js?v=2"></script>
-  <script src="/book.js?v=19"></script>
+  <script src="/book.js?v=20"></script>
 </body>
 </html>

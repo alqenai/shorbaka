@@ -17,10 +17,10 @@ begin
     'owner', public.book_am_owner(),
     'scope', public.book_my_scope(),
     'stats', jsonb_build_object(
-      'added', (select count(*) from public.book_history where what like 'إضافة%'),
-      'edited', (select count(*) from public.book_history where what not like 'إضافة%' and what not like 'رجوع عن:%'),
-      'wait', (select count(*) from public.book_suggestions where status = 'wait' and op->>'t' not in ('note', 'me')),
-      'no', (select count(*) from public.book_suggestions where status = 'no' and op->>'t' not in ('note', 'me'))),
+      'added', (select count(*) from public.book_history where what like 'إضافة ولد%' or what like 'إضافة بنت%' or what like 'إضافة أبو%'),
+      'edited', (select count(*) from public.book_history where not (what like 'إضافة ولد%' or what like 'إضافة بنت%' or what like 'إضافة أبو%') and what not like 'رجوع عن:%'),
+      'wait', (select count(*) from public.book_suggestions where status = 'wait' and op->>'t' not in ('note', 'me', 'mod')),
+      'no', (select count(*) from public.book_suggestions where status = 'no' and op->>'t' not in ('note', 'me', 'mod'))),
     'claims', (select coalesce(jsonb_agg(distinct jsonb_build_object('tree', s.tree_id, 'i', s.op->>'i')), '[]'::jsonb)
       from public.book_suggestions s where s.op->>'t' = 'me' and s.status = 'yes'),
     'trees', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'fam', fam, 'fam_ord', fam_ord, 'ord', ord,

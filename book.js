@@ -346,6 +346,7 @@
       }
       var isMe = st.me && st.me.tree === st.tree.id && st.me.i === n.i;
       if (isMe) b.appendChild(el('p', 'meis', st.me.status === 'yes' ? '📍 هذا أنت' : '⏳ قلت «هذا أنا»، ينتظر موافقة المشرف'));
+      if (isMe && st.me.status === 'yes' && !canEdit()) add('🛡 أبي أصير مشرف', 'line', function () { need(function () { modForm(n); }); });
       else if (!st.me) add('🙋 هذا أنا', 'line', function () { need(function () { if (st.me) { closeSheet(); toast('اخترت اسمك قبل'); } else meForm(n); }); });
       add('🔗 شارك هالشخص', 'sand', function () { share(link(st.tree.id, n.i), n.name); });
       b.appendChild(s);
@@ -471,6 +472,30 @@
         return op;
       };
     }, send);
+  }
+  function modForm(n) {
+    formSheet('أبي أصير مشرف', function (f) {
+      f.appendChild(el('p', 'sub', 'المشرف يوافق على الإضافات والتعديلات ويعدل بنفسه. اختار على وين، وحط رقمك علشان نتواصل معاك.'));
+      var sc = 'tree', seg = el('div', 'seg');
+      var opts = [['tree', 'هالشجرة'], ['fam', famLabel(st.tree.fam)], ['all', 'كل العائلة']];
+      opts.forEach(function (o) {
+        var b = el('button', '', o[1]); b.type = 'button';
+        b.onclick = function () { sc = o[0]; seg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); };
+        b.setAttribute('aria-pressed', String(o[0] === sc)); seg.appendChild(b);
+      });
+      field(f, 'مشرف على', seg);
+      var ph = field(f, 'رقم تلفونك', input('', '')); ph.type = 'tel'; ph.inputMode = 'tel'; ph.dir = 'ltr';
+      return function () {
+        var p = need1(ph.value, 'رقم تلفونك').trim();
+        if (p.replace(/\D/g, '').length < 7) throw new Error('رقم التلفون مو كامل');
+        return { t: 'mod', i: n.i, of_name: n.name, scope: sc, fam: st.tree.fam, phone: p };
+      };
+    }, function (op, note) {
+      return rpc('book_suggest', { p_code: st.code, p_tree: st.tree.id, p_op: op, p_note: note || '' }).then(function (r) {
+        if (r && r.error) { var e = new Error(r.error); e.say = 'ما ضبط، جرّب مرة ثانية.'; throw e; }
+        closeSheet(); toast('وصل طلبك للمشرف ✓');
+      });
+    });
   }
   function kidMomForm(n, dad, was) {
     formSheet('أم «' + n.name + '»', function (f) {
@@ -680,7 +705,7 @@
         cmp.appendChild(a); cmp.appendChild(b); c.appendChild(cmp);
       }
       if (r.note) c.appendChild(el('p', 'nt', 'ملاحظته: ' + r.note));
-      var act = el('div', 'act'), yes = el('button', 'y', r.op && r.op.t === 'note' ? '✓ تم' : r.op && r.op.t === 'me' ? '✓ صح، هذا هو' : '✓ موافق'), no = el('button', 'n', '✕ رفض'), where_ = el('button', 'w', 'وينه؟'), err = el('p', 'err');
+      var act = el('div', 'act'), yes = el('button', 'y', r.op && r.op.t === 'note' ? '✓ تم' : r.op && r.op.t === 'me' ? '✓ صح، هذا هو' : r.op && r.op.t === 'mod' ? '✓ خله مشرف' : '✓ موافق'), no = el('button', 'n', '✕ رفض'), where_ = el('button', 'w', 'وينه؟'), err = el('p', 'err');
       yes.type = no.type = where_.type = 'button';
       var id = r.op && (r.op.i || r.op.of);
       where_.onclick = function () { st.focus = id; st.zoom = null; draw(); };
@@ -688,17 +713,18 @@
       yes.onclick = function () {
         yes.disabled = no.disabled = true; err.textContent = '';
         var t = st.tree, roots;
-        var job = r.op.t === 'note' || r.op.t === 'me' ? rpc('book_decide', { p_sid: r.id, p_yes: true }) : latest(t).then(function () {
+        var job = r.op.t === 'mod' ? rpc('book_admin_grant', { p_user: r.user, p_scope: r.op.scope, p_tree: r.tree }).then(function () { return rpc('book_decide', { p_sid: r.id, p_yes: true }); }) : r.op.t === 'note' || r.op.t === 'me' ? rpc('book_decide', { p_sid: r.id, p_yes: true }) : latest(t).then(function () {
           roots = OPS.apply(t.roots, r.op);
           return rpc('book_save', { p_tree: t.id, p_roots: roots, p_what: d.title + ' (اقتراح ' + (r.from || '') + ')', p_sid: r.id }).then(function () { t.roots = roots; });
         });
-        job.then(function () { toast(r.op.t === 'note' || r.op.t === 'me' ? 'تم ✓' : 'انضاف للشجرة ✓'); countWaiting(); })
+        job.then(function () { toast(r.op.t === 'mod' ? 'صار مشرف ✓' : r.op.t === 'note' || r.op.t === 'me' ? 'تم ✓' : 'انضاف للشجرة ✓'); countWaiting(); })
           .catch(function (e) { yes.disabled = no.disabled = false; err.textContent = e && e.message === 'missing' ? 'الشخص اللي يتكلم عنه ما عاد موجود بالشجرة. ارفضه أو عدّل بنفسك.' : 'ما ضبط، جرّب مرة ثانية.'; });
       };
       no.onclick = function () {
         yes.disabled = no.disabled = true;
         rpc('book_decide', { p_sid: r.id, p_yes: false }).then(function () { toast('انرفض'); countWaiting(); }).catch(function () { yes.disabled = no.disabled = false; err.textContent = 'ما ضبط، جرّب مرة ثانية.'; });
       };
+      if (r.op && r.op.t === 'mod' && !st.book.owner) yes.hidden = true;
       act.appendChild(yes); act.appendChild(no); act.appendChild(where_);
       c.appendChild(act); c.appendChild(err); box.appendChild(c);
     });

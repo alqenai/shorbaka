@@ -37,6 +37,12 @@
   const isDead = n => !!(n.x || n.d);
   function setHideF(on) { HIDE_F = !!on; }
   const womanLine = t => /^(✍\s*)?(زوج|ازواج|امه|امها|امهم|أمه|أمها|أمهم|والدت)/.test(String(t).trim());
+  // «متوفي» goes on its own small, light line under the name (so the drawing keeps its width)
+  const DEAD = '\u2063';
+  function noteSVG(t, x, y, anchor) {
+    const d = t.charAt(0) === DEAD;
+    return `<text x="${x}" y="${y}" font-size="${d ? BASE.note * 0.88 : BASE.note}" fill="${d ? '#9AABBC' : C.slate}" text-anchor="${anchor}" direction="rtl">${esc(d ? t.slice(1) : t)}</text>`;
+  }
   function prep(roots) {
     const cp = n0 => {
       // a wife with no children under her is a line «زوجته …» under him, not a pill (older adds were pills)
@@ -44,8 +50,8 @@
       const lone = (n.groups || []).filter(g => g.label && /^(✍\s*)?زوجته/.test(g.label) && !(g.kids || []).length);
       if (lone.length) n = Object.assign({}, n, { groups: n.groups.filter(g => lone.indexOf(g) < 0), notes: (n.notes || []).concat(lone.map(g => g.label)) });
       const f = n.g === 'f', hide = HIDE_F && f;
-      const notes = hide ? [] : (n.notes || []).filter(t => !(HIDE_F && womanLine(t))).concat(lifeLine(n) ? [lifeLine(n)] : []);
-      return { i: n.i, name: hide ? '' : String(n.name || '') + (SHOW.dead === 'on' && isDead(n) ? (f ? ' (متوفية)' : ' (متوفي)') : ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),
+      const notes = hide ? [] : (SHOW.dead === 'on' && isDead(n) ? [DEAD + (f ? 'متوفية' : 'متوفي')] : []).concat((n.notes || []).filter(t => !(HIDE_F && womanLine(t))), lifeLine(n) ? [lifeLine(n)] : []);
+      return { i: n.i, name: hide ? '' : String(n.name || ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),
         notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, sgNew: !!n.sgNew, sgEd: !!n.sgEd, sgDel: !!n.sgDel, me: !!n.me, vf: !!n.vf, hidden: hide,
         groups: (n.groups || []).map(g => ({ label: g.label ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : (/^✍/.test(g.label) ? '✍' : '') + (/زوجته/.test(g.label) ? 'زوجته' : 'امهم')) : g.label) : null, kids: (function (ks) { return byAge(ks, ks.map(cp)); })((g.kids || []).filter(k => !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length)))) })) };
     };
@@ -235,7 +241,7 @@
       if (n.unc) { const w = tw(n.name, BASE.name, 600); out.push(`<rect x="${tx - w - 2}" y="${ty - BASE.name * 0.95}" width="${w + 4}" height="${BASE.name * 1.3}" rx="2.5" fill="${C.unc}"/>`); }
       out.push(`<text x="${tx}" y="${ty}" font-size="${BASE.name}" font-weight="600" fill="${n.hw ? C.gold : C.navy}" text-anchor="start" direction="rtl">${esc(n.name)}</text>`);
       ty += BASE.name * 0.2;
-      n.nl.forEach(t => { ty += BASE.note * 1.3; out.push(`<text x="${tx}" y="${ty}" font-size="${BASE.note}" fill="${C.slate}" text-anchor="start" direction="rtl">${esc(t)}</text>`); });
+      n.nl.forEach(t => { ty += BASE.note * 1.3; out.push(noteSVG(t, tx, ty, 'start')); });
       if (n.stub) { ty += BASE.note * 1.3; out.push(`<text x="${tx}" y="${ty}" font-size="${BASE.note}" font-weight="600" fill="${C.gold}" text-anchor="start" direction="rtl">${esc(n.stubText)}</text>`); }
       return out.join('');
     }
@@ -251,7 +257,7 @@
     if (n.unc) { const w = tw(n.name, BASE.name, 600); out.push(`<rect x="${n.x - w / 2 - 2}" y="${ty - BASE.name * 0.95}" width="${w + 4}" height="${BASE.name * 1.3}" rx="2.5" fill="${C.unc}"/>`); }
     out.push(`<text x="${n.x}" y="${ty}" font-size="${BASE.name}" font-weight="600" fill="${n.hw ? C.gold : C.navy}" text-anchor="middle" direction="rtl">${esc(n.name)}</text>`);
     ty += BASE.name * 0.3;
-    n.nl.forEach(t => { ty += BASE.note * 1.3; out.push(`<text x="${n.x}" y="${ty - BASE.note * 0.2}" font-size="${BASE.note}" fill="${C.slate}" text-anchor="middle" direction="rtl">${esc(t)}</text>`); });
+    n.nl.forEach(t => { ty += BASE.note * 1.3; out.push(noteSVG(t, n.x, ty - BASE.note * 0.2, 'middle')); });
     if (n.stub) { ty += BASE.note * 1.45; out.push(`<text x="${n.x}" y="${ty}" font-size="${BASE.note}" font-weight="600" fill="${C.gold}" text-anchor="middle" direction="rtl">${esc(n.stubText)}</text>`); }
     return out.join('');
   }

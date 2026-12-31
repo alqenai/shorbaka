@@ -1626,9 +1626,18 @@
        #tree, #work or #friends in the address opens that section. */
     var mainEl = document.querySelector('main');
     var secLinks = Array.prototype.slice.call(document.querySelectorAll('.sec'));
+    // «دوامي» and «ربعي» show only when an admin turned them on (/dash/ → «المزايا»); off by default (Ali, 2026-12-31).
+    // Off only hides the tab and the section: what people saved stays.
+    function secOn(name) {
+      if (name !== 'work' && name !== 'friends') return true;
+      var f = root.SHORBAKA_FLAGS;
+      return !!(f && f[name] === true);
+    }
+    function applySecFlags() { secLinks.forEach(function (a) { a.hidden = !secOn(a.dataset.sec); }); }
+    applySecFlags();
     function showSection(name, scroll) {
       if (!mainEl) return;
-      name = (name === 'kin' || name === 'tree' || name === 'work' || name === 'friends' || name === 'game') && $(name) ? name : $('game') ? 'game' : 'kin';
+      name = (name === 'kin' || name === 'tree' || name === 'work' || name === 'friends' || name === 'game') && $(name) && secOn(name) ? name : $('game') ? 'game' : 'kin';
       mainEl.setAttribute('data-sec', name);
       secLinks.forEach(function (a) {
         if (a.dataset.sec === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -1652,9 +1661,14 @@
       var h = location.hash;
       return h === '#kin' ? 'kin' : h === '#tree' ? 'tree' : h === '#work' ? 'work' : h === '#friends' ? 'friends' : 'game';
     }
-    function named() { return /^#(kin|tree|work|friends|game)$/.test(location.hash) && $(hashSec()); }
+    function named() { return /^#(kin|tree|work|friends|game)$/.test(location.hash) && secOn(hashSec()) && $(hashSec()); }
     window.addEventListener('hashchange', function () { showSection(hashSec(), !!named()); });
     showSection(hashSec(), false);
+    window.addEventListener('shorbaka:flags', function () {
+      applySecFlags();
+      var cur = mainEl && mainEl.getAttribute('data-sec'), want = hashSec();
+      if (!secOn(cur) || ((want === 'work' || want === 'friends') && want !== cur)) showSection(want, false);
+    });
     if (named()) setTimeout(function () { $(hashSec()).scrollIntoView({ block: 'start' }); }, 0);
     var acctGame = $('acct-game');
     if (acctGame) acctGame.addEventListener('click', function () {

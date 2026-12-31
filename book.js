@@ -133,7 +133,7 @@
       pdf.onclick = function () { makePdf(f); };
       row.appendChild(nm); row.appendChild(pdf); box.appendChild(row);
     });
-    $('h-foot').textContent = 'التعديلات والإضافات والتنسيق وإعادة الرسم تمت عن طريق موقع شرباكة بموافقة المشرفين';
+    $('h-foot').textContent = 'التعديلات والإضافات على مصدر الشجرة الرئيسي تمت عن طريق أفراد العائلة بموافقة المشرفين';
     search();
   }
   function search() {

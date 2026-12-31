@@ -243,7 +243,8 @@
         rows.forEach(function (r) {
           var c = el('div', 'bk-c'), h = el('div', 'bk-h'), d = describe(r.op || {});
           var left = el('span'); left.appendChild(el('b', '', (/^صفحات/.test(r.fam) ? '' : 'عائلة ') + r.fam)); left.appendChild(document.createTextNode(r.src ? ' · صفحة ' + r.src : ''));
-          h.appendChild(left); h.appendChild(el('span', '', (r.from || r.email || '') + ' · ' + when(r.at)));
+          h.appendChild(left); var who = el('span', '', (r.from || r.email || '') + ' · ' + when(r.at)); h.appendChild(who);
+          if (r.phone) { var tl = el('a', '', r.phone); tl.href = 'tel:' + r.phone.replace(/[^\d+]/g, ''); tl.dir = 'ltr'; tl.style.cssText = 'color:#137A70;font-weight:600;margin-inline-start:6px'; who.appendChild(document.createTextNode(' · ')); who.appendChild(tl); }
           c.appendChild(h); c.appendChild(el('div', 'bk-t', d.title));
           if (d.before.length || d.after.length) {
             var cmp = el('div', 'bk-cmp'), a = el('div', 'bk-was'), b = el('div', 'bk-now');

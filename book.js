@@ -455,14 +455,26 @@
     openSheet(function (b) {
       b.appendChild(el('h2', '', title));
       var f = el('div', 'f'), get = build(f);
+      // the first suggestion asks for the member's mobile once; the admins keep it to call if needed
+      var tel = null;
+      if (!canEdit() && !st.phone) {
+        tel = field(f, 'رقم موبايلك', input('', '')); tel.type = 'tel'; tel.inputMode = 'tel'; tel.dir = 'ltr'; tel.autocomplete = 'tel';
+        f.appendChild(el('p', 'small', 'نطلبه مرة وحدة بس، ويظل عند المشرفين علشان لو احتاجوا يتصلون عليك.'));
+      }
       var note = field(f, canEdit() ? 'السبب (اختياري)' : 'ملاحظة للمشرفين (اختياري)', el('textarea'));
       var go = el('button', 'big navy', canEdit() ? 'احفظ' : 'أرسل الاقتراح'), err = el('p', 'err');
       go.type = 'button'; go.style.marginTop = '14px';
       go.onclick = function () {
         var op;
-        try { op = get(); } catch (e) { err.textContent = e.message; return; }
+        try {
+          op = get();
+          if (tel && tel.value.replace(/\D/g, '').length < 7) throw new Error(tel.value.trim() ? 'رقم الموبايل مو كامل' : 'اكتب رقم موبايلك');
+        } catch (e) { err.textContent = e.message; return; }
         go.disabled = true; err.textContent = '';
-        submit(op, note.value.trim()).catch(function (e) { go.disabled = false; err.textContent = e && e.say || 'ما ضبط، جرّب مرة ثانية.'; });
+        (tel ? rpc('book_set_phone', { p_phone: tel.value.trim() }).then(function (r) {
+          if (!r || !r.ok) { var e = new Error('phone'); e.say = 'رقم الموبايل مو صحيح'; throw e; }
+          st.phone = tel.value.trim();
+        }) : Promise.resolve()).then(function () { return submit(op, note.value.trim()); }).catch(function (e) { go.disabled = false; err.textContent = e && e.say || 'ما ضبط، جرّب مرة ثانية.'; });
       };
       var back = el('button', 'big soft', 'رجوع'); back.type = 'button'; back.style.marginTop = '8px'; back.onclick = closeSheet;
       b.appendChild(f); b.appendChild(go); b.appendChild(back); b.appendChild(err);
@@ -543,7 +555,7 @@
         b.setAttribute('aria-pressed', String(o[0] === sc)); seg.appendChild(b);
       });
       field(f, 'مشرف على', seg);
-      var ph = field(f, 'رقم تلفونك', input('', '')); ph.type = 'tel'; ph.inputMode = 'tel'; ph.dir = 'ltr';
+      var ph = field(f, 'رقم تلفونك', input(st.phone || '', '')); ph.type = 'tel'; ph.inputMode = 'tel'; ph.dir = 'ltr';
       return function () {
         var p = need1(ph.value, 'رقم تلفونك').trim();
         if (p.replace(/\D/g, '').length < 7) throw new Error('رقم التلفون مو كامل');
@@ -700,6 +712,7 @@
   function loadMe() {
     if (!signedIn()) { st.me = null; meUI(); return; }
     rpc('book_me', { p_code: st.code }).then(function (r) { st.me = r && r.tree ? r : null; meUI(); }).catch(function () {});
+    rpc('book_my_phone').then(function (r) { st.phone = r || null; }).catch(function () {});
   }
   function meUI() {
     $('h-me').hidden = $('t-me').hidden = true;  // it lives in the top bar now, next to the suggestions
@@ -811,7 +824,8 @@
   function sugCard(r, box, inSheet) {
       var d = OPS.describe(r.op || {}), c = el('div', 'sg');
       c.appendChild(el('b', '', d.title));
-      c.appendChild(el('small', '', 'من ' + (r.from || r.email || '')));
+      c.appendChild(el('small', '', 'من ' + (r.from || r.email || '') + (r.phone ? ' · ' : '')));
+      if (r.phone) { var tl = el('a', 'tel', r.phone); tl.href = 'tel:' + r.phone.replace(/[^\d+]/g, ''); tl.dir = 'ltr'; c.lastChild.appendChild(tl); }
       if (d.before.length || d.after.length) {
         var cmp = el('div', 'cmp');
         var a = el('div', 'was'); a.appendChild(el('i', '', 'قبل')); a.appendChild(document.createTextNode(d.before.join('، ')));
@@ -858,7 +872,7 @@
       });
     }
     return rpc('book_suggest', { p_code: st.code, p_tree: t.id, p_op: op, p_note: note || '' }).then(function (r) {
-      if (r && r.error) { var e = new Error(r.error); e.say = r.error === 'wait' ? 'أرسلت وايد اقتراحات، جرّب بعد ساعة.' : r.error === 'in' ? 'سجل دخول أول.' : 'ما ضبط، جرّب مرة ثانية.'; throw e; }
+      if (r && r.error) { var e = new Error(r.error); e.say = r.error === 'wait' ? 'أرسلت وايد اقتراحات، جرّب بعد ساعة.' : r.error === 'in' ? 'سجل دخول أول.' : r.error === 'phone' ? 'اكتب رقم موبايلك أول.' : 'ما ضبط، جرّب مرة ثانية.'; throw e; }
       openSheet(function (b) {
         var ok = el('div', 'ok'); ok.appendChild(el('div', 'c', '✓')); ok.appendChild(el('h2', '', 'وصل اقتراحك'));
         ok.appendChild(el('p', 'sub', 'المشرفين بيراجعونه، وإذا وافقوا بيطلع بالشجرة.'));

@@ -34,6 +34,12 @@
     return assets;
   }
 
+  // today in Kuwait, «1 يناير 2027» (English digits)
+  function printDate() {
+    var M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    var d = new Date(Date.now() + 3 * 3600 * 1000);
+    return d.getUTCDate() + ' ' + M[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  }
   function qrSvg(url, x, y, size) {
     var q = root.qrcode(0, 'M');
     q.addData(url); q.make();
@@ -65,6 +71,7 @@
         (opts.all ? '' : '<text x="' + P.w / 2 + '" y="236" font-size="15" font-weight="500" fill="#E9C46A" text-anchor="middle" direction="rtl">' + esc(title) + '</text>') +
         '<text x="' + P.w / 2 + '" y="300" font-size="' + (o === 'port' ? 36 : 44) + '" font-weight="700" fill="#F4EFE6" text-anchor="middle" direction="rtl">' + esc(famLine) + '</text>' +
         (by ? '<text x="' + P.w / 2 + '" y="338" font-size="12" fill="#9DB2C8" text-anchor="middle" direction="rtl">المصدر: ' + esc(by) + '</text>' : '') +
+        '<text x="' + P.w / 2 + '" y="' + (by ? 360 : 338) + '" font-size="10" fill="#7F96AE" text-anchor="middle" direction="rtl">تاريخ الطباعة: ' + printDate() + '</text>' +
         '</g>' +
         (meta.founder ? '<text x="' + P.w / 2 + '" y="' + (P.h - 118) + '" font-size="10.5" font-weight="600" fill="#E9C46A" text-anchor="middle" direction="rtl">موقع شرباكة من تأسيس ' + esc(meta.founder) + '</text>' : '') +
         '<text x="' + P.w / 2 + '" y="' + (P.h - 100) + '" font-size="10" fill="#9DB2C8" text-anchor="middle" direction="rtl">التعديلات والإضافات والتنسيق وإعادة الرسم تمت عن طريق موقع شرباكة بموافقة المشرفين</text>' +

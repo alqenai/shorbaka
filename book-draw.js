@@ -42,7 +42,7 @@
       const f = n.g === 'f', hide = HIDE_F && f;
       const notes = hide ? [] : (n.notes || []).filter(t => !(HIDE_F && womanLine(t))).concat(lifeLine(n) ? [lifeLine(n)] : []);
       return { i: n.i, name: hide ? '' : String(n.name || ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),
-        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, hidden: hide,
+        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, me: !!n.me, hidden: hide,
         groups: (n.groups || []).map(g => ({ label: g.label ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : (/^✍/.test(g.label) ? '✍' : '') + (/زوجته/.test(g.label) ? 'زوجته' : 'امهم')) : g.label) : null, kids: (g.kids || []).filter(k => (SHOW.dead || living(k)) && !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length))).map(cp) })) };
     };
     return (roots || []).map(cp);
@@ -183,6 +183,7 @@
   function nodeSVG(n) { return n.hidden ? '<g>' + nodeInner(n) + '</g>' : `<g class="nd" data-i="${esc(n.i || '')}">` + nodeInner(n) + '</g>'; }
   function halo(cx, cy, n) {
     if (n.hl) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5}" fill="${C.unc}" opacity="0.9"/>`;
+    if (n.me) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5.5}" fill="#F6E3B4" stroke="${C.gold}" stroke-width="1.2"/>`;
     if (n.fresh) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5}" fill="#FFD9D3"/>`;
     return '';
   }

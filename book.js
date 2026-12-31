@@ -1,6 +1,6 @@
 /* شرباكة: the family book's page (shorbaka.com/q/#code). The code is the only way in; the trees come
-   from the database (book_open), never from the site's files. Anyone with the link looks; a signed-in
-   account suggests a change; the book's admins approve them here (or in /dash/), and their own
+   from the database (book_open), never from the site's files. Only a signed-in account with the link
+   looks (the database refuses anyone else); it suggests a change; the book's admins approve them here (or in /dash/), and their own
    changes go in straight away. Addresses: #code, #code/t/<tree>, #code/t/<tree>/<person>, #code/review. */
 (function (root) {
   'use strict';
@@ -50,7 +50,7 @@
   // '#code' or '#code.nf' (girls' names hidden: the shared link and everything opened from it)
   function base(hideF) { return st.code + ((hideF == null ? st.hideF : hideF) ? '.nf' : ''); }
   function link(treeId, nodeId, hideF, withShow) { return location.origin + '/q/' + (withShow ? showQ() : '') + '#' + base(hideF) + (treeId ? '/t/' + treeId + (nodeId ? '/' + nodeId : '') : ''); }
-  function view(id) { ['v-wait', 'v-gone', 'v-fail', 'v-home', 'v-tree', 'v-review'].forEach(function (v) { $(v).hidden = v !== id; }); }
+  function view(id) { ['v-wait', 'v-login', 'v-gone', 'v-fail', 'v-home', 'v-tree', 'v-review'].forEach(function (v) { $(v).hidden = v !== id; }); }
   var norm = function (s) { return String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652؟?]/g, '').replace(/\s+/g, ' ').trim(); };
 
   /* ---------- loading ---------- */
@@ -63,6 +63,8 @@
     var h = parseHash();
     st.code = h.code; st.hideF = h.hideF;
     if (!st.code) { view('v-gone'); return Promise.resolve(); }
+    // nothing shows before signing in (the database refuses book_open without an account)
+    if (!signedIn()) { st.book = null; $('site-foot').hidden = true; view('v-login'); return Promise.resolve(); }
     return rpc('book_open', { p_code: st.code }).then(function (b) {
       if (!b) { view('v-gone'); return; }
       st.book = b;
@@ -132,17 +134,14 @@
     var trees = function (k) { return k + (k === 1 ? ' شجرة' : k <= 10 ? ' أشجار' : ' شجرة'); };
     var box = $('h-fams'); box.textContent = '';
     st.fams.forEach(function (f) {
-      var row = el('div', 'fam'), nm = el('button', 'nm'), pdf = el('button', 'pdf');
-      nm.type = pdf.type = 'button';
+      var row = el('div', 'fam'), nm = el('button', 'nm');
+      nm.type = 'button';
       var page = /^صفحات/.test(f.name);
       nm.appendChild(el('span', 'av' + (page ? ' pg' : ''), page ? '+' : f.name.replace(/^(بنات|أبناء|ابناء|بن|بو)\s+/, '').replace(/^ال/, '').charAt(0)));
       var tx = el('span', 'tx'); tx.appendChild(el('b', '', famLabel(f.name))); tx.appendChild(el('small', '', trees(f.trees.length)));
       nm.appendChild(tx);
-      pdf.setAttribute('aria-label', 'PDF ' + famLabel(f.name)); pdf.title = 'نزّل PDF';
-      pdf.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>PDF</span>';
       nm.onclick = function () { go('#' + base() + '/t/' + f.trees[0].id); };
-      pdf.onclick = function () { makePdf(f); };
-      row.appendChild(nm); row.appendChild(pdf); box.appendChild(row);
+      row.appendChild(nm); box.appendChild(row);  // the PDF is on the tree's page (Ali: not on the list)
     });
     search();
   }
@@ -391,7 +390,7 @@
   function signIn(after) {
     openSheet(function (b) {
       b.appendChild(el('h2', '', 'سجل دخول'));
-      b.appendChild(el('p', 'sub', 'علشان نعرف منو اقترح التعديل. الشوف ما يحتاج دخول.'));
+      b.appendChild(el('p', 'sub', st.book ? 'علشان نعرف منو اقترح التعديل.' : 'علشان تشوف شجرة العائلة.'));
       var g = el('div', 'gbtn'); b.appendChild(g);
       var err = el('p', 'err');
       var done = function (e) { if (e) { err.textContent = 'ما ضبط الدخول، جرّب مرة ثانية.'; return; } afterIn(after); };
@@ -419,6 +418,7 @@
     });
   }
   function afterIn(after) {
+    if (!st.book) { closeSheet(); load(); return; }
     // the account may be an admin: ask again with it
     var keep = st.tree && st.tree.id;
     rpc('book_open', { p_code: st.code }).then(function (bk) {
@@ -1012,7 +1012,8 @@
   Promise.all([document.fonts ? document.fonts.load('600 10px "Readex Pro"').catch(function () {}) : null,
     A ? A.ready.catch(function () {}) : null]).then(function () {
     meChip();
-    if (A) A.onChange(function () { meChip(); });
+    if (A) A.onChange(function () { meChip(); if (!signedIn() && st.book) { st.book = null; closeSheet(); load(); } });
+    $('login-go').onclick = function () { signIn(function () {}); };
     return load();
   });
 })(window);

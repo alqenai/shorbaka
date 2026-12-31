@@ -49,7 +49,7 @@
   function treeTitle(t) { return t.roots.length === 1 && !(st.hideF && t.roots[0].g === 'f') ? t.roots[0].name : famLabel(t.fam); }
   // '#code' or '#code.nf' (girls' names hidden: the shared link and everything opened from it)
   function base(hideF) { return st.code + ((hideF == null ? st.hideF : hideF) ? '.nf' : ''); }
-  function link(treeId, nodeId, hideF) { return location.origin + '/q/#' + base(hideF) + (treeId ? '/t/' + treeId + (nodeId ? '/' + nodeId : '') : ''); }
+  function link(treeId, nodeId, hideF, withShow) { return location.origin + '/q/' + (withShow ? showQ() : '') + '#' + base(hideF) + (treeId ? '/t/' + treeId + (nodeId ? '/' + nodeId : '') : ''); }
   function view(id) { ['v-wait', 'v-gone', 'v-fail', 'v-home', 'v-tree', 'v-review'].forEach(function (v) { $(v).hidden = v !== id; }); }
   var norm = function (s) { return String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652؟?]/g, '').replace(/\s+/g, ' ').trim(); };
 
@@ -88,7 +88,8 @@
     if (!st.book) return;
     // the footer (credit, Shorbaka, founder) on every page of the book
     $('h-foot').textContent = 'التعديلات والإضافات على مصدر الشجرة الرئيسي تمت عن طريق أفراد العائلة بموافقة المشرفين';
-    $('h-founder').textContent = (st.book.meta || {}).founder ? 'مؤسس موقع شرباكة: ' + st.book.meta.founder : '';
+    var fd = $('h-founder'), fdn = (st.book.meta || {}).founder; fd.textContent = '';
+    if (fdn) { fd.appendChild(document.createTextNode('مؤسس موقع شرباكة')); fd.appendChild(el('b', '', fdn)); }
     $('site-foot').hidden = false;
     var h = parseHash();
     if (h.code !== st.code) { load(); return; }
@@ -202,12 +203,19 @@
   }
   /* ---------- «اعرض»: births, women, the dead (kept on this device) ---------- */
   var SHOWKEY = 'shorbaka.book.show2';
-  st.show = (function () { try { return Object.assign({ b: false, f: true, m: true, s: true }, JSON.parse(localStorage.getItem(SHOWKEY) || '{}')); } catch (e) { return { b: false, f: true, m: true, s: true }; } })();
-  function viewOpt() { return { hideF: st.hideF || !st.show.f, dropF: !st.show.f, births: st.show.b, dead: true, moms: st.show.m !== false, sp: st.show.s !== false }; }
+  st.show = (function () { try { return Object.assign({ b: false, f: true, m: true, w: true, h: true }, JSON.parse(localStorage.getItem(SHOWKEY) || '{}')); } catch (e) { return { b: false, f: true, m: true, w: true, h: true }; } })();
+  (function () {
+    var q = (location.search.match(/[?&]show=([a-z0-9]+)/) || [])[1];
+    if (q) ['b', 'f', 'm', 'w', 'h'].forEach(function (k, i) { if (q.length > i) st.show[k] = q.charAt(i) === '1'; });
+  })();
+  // the «اعرض» choices as the PDF draws them, and as a shared link carries them
+  function pdfShow() { return { b: !!st.show.b, dropF: !st.show.f, moms: st.show.m !== false, wv: st.show.w !== false, hb: st.show.h !== false }; }
+  function showQ() { return '?show=' + ['b', 'f', 'm', 'w', 'h'].map(function (k) { return st.show[k] ? '1' : '0'; }).join(''); }
+  function viewOpt() { return { hideF: st.hideF || !st.show.f, dropF: !st.show.f, births: st.show.b, dead: true, moms: st.show.m !== false, wv: st.show.w !== false, hb: st.show.h !== false }; }
   function showOpts() {
     var box = $('t-show'); box.textContent = '';
     box.appendChild(el('span', 'lb', 'اعرض'));
-    [['b', 'المواليد'], ['f', 'النساء'], ['m', 'الأمهات'], ['s', 'الأزواج والزوجات']].forEach(function (o) {
+    [['b', 'المواليد'], ['f', 'النساء'], ['m', 'الأمهات'], ['w', 'الزوجات'], ['h', 'الأزواج']].forEach(function (o) {
       if (o[0] === 'f' && st.hideF) return;  // a link without the girls' names never shows them
       var b = el('button', '', o[1]); b.type = 'button';
       b.setAttribute('aria-pressed', String(!!st.show[o[0]]));
@@ -890,7 +898,7 @@
     openSheet(function (b) {
       b.appendChild(el('h2', '', fam.all ? 'الملف المحدث' : 'PDF ' + famLabel(fam.name)));
       if (fam.all) b.appendChild(el('p', 'sub', 'كل الأشجار بآخر الإضافات والتعديلات (' + fam.trees.length + ' شجرة)، وياخذ شوي وقت.'));
-      b.appendChild(el('p', 'sub', 'كل صفحة فيها QR يفتح الشجرة نفسها بالموقع.'));
+      b.appendChild(el('p', 'sub', 'كل صفحة فيها QR يفتح الشجرة نفسها بالموقع. ويطلع بنفس اختياراتك في «اعرض».'));
       var f = el('div', 'f'), only = !!tree;
       if (tree && fam.trees.length > 1) {
         var seg = el('div', 'seg');
@@ -901,13 +909,11 @@
         });
         field(f, 'شنو تبي بالملف؟', seg);
       }
-      var tog = el('label', 'tog'), hx = el('input');
-      hx.type = 'checkbox'; hx.checked = !!st.hideF; hx.disabled = !!st.hideF;
-      tog.appendChild(document.createTextNode('أخفي أسامي البنات')); tog.appendChild(hx); f.appendChild(tog); b.appendChild(f);
+      if (f.childNodes.length) b.appendChild(f);
       var s = el('div', 'stack');
       [['', 'تلقائي (كل صفحة على راحتها)'], ['land', 'بالعرض'], ['port', 'بالطول']].forEach(function (o, i) {
         var x = el('button', 'big ' + (i ? 'line' : 'navy'), o[1]); x.type = 'button';
-        x.onclick = function () { buildPdf(fam, o[0] || null, hx.checked, only ? tree : null); };
+        x.onclick = function () { buildPdf(fam, o[0] || null, !!st.hideF || !st.show.f, only ? tree : null); };
         s.appendChild(x);
       });
       b.appendChild(s);
@@ -921,7 +927,7 @@
       var p = el('div', 'prog'); p.appendChild(bar); b.appendChild(p);
     });
     root.BOOKPDF.make(st.book, one ? [one] : fam.trees, {
-      url: function (t) { return link(t.id, null, hideF); }, orient: orient, hideF: hideF, all: !!fam.all,
+      url: function (t) { return link(t.id, null, hideF, true); }, orient: orient, hideF: hideF, all: !!fam.all, show: pdfShow(),
       progress: function (d, all) { bar.style.width = Math.round(d / all * 100) + '%'; }
     }).then(function (blob) {
       var name = (st.book.meta && st.book.meta.title ? st.book.meta.title + ' - ' : '') + what + '.pdf';
@@ -974,14 +980,10 @@
   $('t-share').onclick = function () {
     openSheet(function (b) {
       b.appendChild(el('h2', '', 'شارك هالشجرة'));
-      b.appendChild(el('p', 'sub', 'الرابط يفتح هالشجرة على طول.'));
-      var s = el('div', 'stack');
-      [[false, 'الأسامي كلها'], [true, 'أخفي أسامي البنات']].forEach(function (o, i) {
-        var x = el('button', 'big ' + (i ? 'line' : 'navy'), o[1]); x.type = 'button';
-        x.onclick = function () { closeSheet(); share(link(st.tree.id, null, o[0] || st.hideF), treeTitle(st.tree)); };
-        s.appendChild(x);
-      });
-      b.appendChild(s);
+      b.appendChild(el('p', 'sub', 'الرابط يفتح هالشجرة على طول، وبنفس اختياراتك في «اعرض».'));
+      var s = el('div', 'stack'), x = el('button', 'big navy', 'شارك الرابط'); x.type = 'button';
+      x.onclick = function () { closeSheet(); share(link(st.tree.id, null, st.hideF || !st.show.f, true), treeTitle(st.tree)); };
+      s.appendChild(x); b.appendChild(s);
     });
   };
   $('t-pdf').onclick = function () { makePdf(st.fams.filter(function (f) { return f.name === st.tree.fam; })[0], st.tree); };

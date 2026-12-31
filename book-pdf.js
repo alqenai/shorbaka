@@ -209,15 +209,15 @@
     return new Blob(parts, { type: 'application/pdf' });
   }
 
-  /* make(book, trees, { url(tree), progress(done, all), orient: 'land' | 'port' | null, hideF }) → Promise<Blob>. */
+  /* make(book, trees, { url(tree), progress(done, all), orient: 'land' | 'port' | null, hideF, show: the «اعرض» choices }) → Promise<Blob>. */
   function make(book, trees, opts) {
     opts = opts || {};
     return load().then(function (A) {
       return document.fonts.load('600 10px "Readex Pro"').then(function () { return A; });
     }).then(function (A) {
-      root.BOOKDRAW.setOrient(opts.orient); root.BOOKDRAW.setHideF(opts.hideF);
+      root.BOOKDRAW.setOrient(opts.orient); root.BOOKDRAW.setHideF(opts.hideF); root.BOOKDRAW.setShow(opts.show);
       var pages;
-      try { pages = compose(book, trees, opts, A); } finally { root.BOOKDRAW.setOrient(null); root.BOOKDRAW.setHideF(false); }
+      try { pages = compose(book, trees, opts, A); } finally { root.BOOKDRAW.setOrient(null); root.BOOKDRAW.setHideF(false); root.BOOKDRAW.setShow(null); }
       var done = [], i = 0;
       var next = function () {
         if (i >= pages.length) return Promise.resolve();

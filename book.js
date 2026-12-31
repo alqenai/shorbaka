@@ -437,7 +437,7 @@
     openSheet(function (b) {
       b.appendChild(el('h2', '', title));
       var f = el('div', 'f'), get = build(f);
-      var note = field(f, canEdit() ? 'وش السبب؟ (اختياري)' : 'ملاحظة للمشرفين (اختياري)', el('textarea'));
+      var note = field(f, canEdit() ? 'السبب (اختياري)' : 'ملاحظة للمشرفين (اختياري)', el('textarea'));
       var go = el('button', 'big navy', canEdit() ? 'احفظ' : 'أرسل الاقتراح'), err = el('p', 'err');
       go.type = 'button'; go.style.marginTop = '14px';
       go.onclick = function () {

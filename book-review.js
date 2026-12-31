@@ -48,9 +48,16 @@
     if (op.t === 'mom') {  // change or take away the mother pill over some of his children
       var pn = find(out, op.of);
       if (!pn) throw new Error('missing');
+      var nn = clean(op.name, 80);
+      if (/^N:/.test(op.label)) {  // a wife line «زوجته …» under his name
+        var j = (pn.notes || []).indexOf(op.label.slice(2));
+        if (j < 0) throw new Error('missing');
+        if (nn) pn.notes[j] = 'زوجته ' + nn; else pn.notes.splice(j, 1);
+        if (!pn.notes.length) delete pn.notes;
+        return out;
+      }
       var mg = (pn.groups || []).filter(function (x) { return x.label === op.label; })[0];
       if (!mg) throw new Error('missing');
-      var nn = clean(op.name, 80);
       if (nn) {
         var m = String(op.label).replace(/^✍\s*/, '').match(/^(امهم|أمهم|امه|امها|زوجته|ابوهم|أبوهم|والدهم)\s/);
         mg.label = (m ? m[1] : 'امهم') + ' ' + nn;
@@ -148,7 +155,7 @@
       return { title: 'إضافة ' + under, before: ['—'], after: lines(op.p).concat(m ? [m] : []) };
     }
     if (op.t === 'wife') return { title: 'إضافة زوجة لـ«' + (op.of_name || '') + '»', before: ['—'], after: ['زوجته ' + (op.name || '')] };
-    if (op.t === 'mom') return { title: (clean(op.name) ? 'تعديل اسم الأم' : 'شيل اسم الأم') + ' تحت «' + (op.of_name || '') + '»', before: [String(op.label || '').replace(/^✍\s*/, '')], after: [clean(op.name) ? ((String(op.label || '').replace(/^✍\s*/, '').match(/^(امهم|أمهم|امه|امها|زوجته|ابوهم|أبوهم|والدهم)\s/) || [0, 'امهم'])[1] + ' ' + clean(op.name)) : 'بدون اسم الأم'] };
+    if (op.t === 'mom') return { title: (clean(op.name) ? 'تعديل اسم ' : 'شيل اسم ') + (/زوجته/.test(op.label) ? 'الزوجة' : 'الأم') + ' تحت «' + (op.of_name || '') + '»', before: [String(op.label || '').replace(/^N:/, '').replace(/^✍\s*/, '')], after: [clean(op.name) ? ((String(op.label || '').replace(/^N:/, '').replace(/^✍\s*/, '').match(/^(امهم|أمهم|امه|امها|زوجته|ابوهم|أبوهم|والدهم)\s/) || [0, 'امهم'])[1] + ' ' + clean(op.name)) : 'بدون اسم الأم'] };
     if (op.t === 'ok') return { title: 'الاسم صحيح: «' + (op.of_name || '') + '»', before: [op.of_name || ''], after: [clean(String(op.of_name || '').replace(/[؟?]/g, ' '))] };
     if (op.t === 'me') return { title: 'يقول «هذا أنا»: ' + (op.of_name || ''), before: [], after: [] };
     if (op.t === 'dad') return { title: 'إضافة أبو لـ«' + (op.of_name || '') + '»', before: ['—'], after: lines(op.p).concat(['أبو ' + (op.of_name || '')]) };

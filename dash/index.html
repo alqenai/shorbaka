@@ -253,6 +253,7 @@
         <button class="tab" role="tab" aria-selected="false" data-tab="game">التحدي</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="questions">الأسئلة</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="flags">المزايا</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="book">شجرة العائلة</button>
         </div>
         <div class="rf"><span class="stamp" id="stamp"></span><button class="btn small" id="refresh" type="button">تحديث</button></div>
       </nav>
@@ -325,6 +326,12 @@
           <div class="flags" id="flags"></div>
         </div>
       </section>
+      <section id="p-book" role="tabpanel" hidden>
+        <div class="card">
+          <p class="note"><b id="book-title">شجرة العائلة</b>: اقتراحات التعديل من اللي يفتحون الرابط. توافق على كل واحد أو ترفضه، وتضيف مشرفين معاك وترفع الملف الأصلي. <a class="btn small" id="book-open" href="/q/" target="_blank" rel="noopener" hidden>افتح الشجرة</a></p>
+          <div id="book-box"></div>
+        </div>
+      </section>
       <section id="p-activity" role="tabpanel" hidden>
         <div class="card"><ul class="feed" id="feed"></ul></div>
       </section>
@@ -332,8 +339,10 @@
   </div>
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script src="/account.js?v=14"></script>
+  <script src="/account.js?v=15"></script>
   <script src="/game.js?v=8"></script>
-  <script src="/dash/dash.js?v=4"></script>
+  <script src="/book-draw.js?v=1"></script>
+  <script src="/book-review.js?v=1"></script>
+  <script src="/dash/dash.js?v=5"></script>
 </body>
 </html>

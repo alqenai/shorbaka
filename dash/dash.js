@@ -613,6 +613,37 @@
     };
   });
 
+  /* --- «شجرة العائلة»: the private family book's suggestions (book-review.js), as on its page /q/ --- */
+  var book = { box: null, data: null, code: '' };
+  function bookData() {
+    if (book.data) return Promise.resolve(book.data);
+    return rpc('book_open', { p_code: book.code }).then(function (b) { book.data = b || { trees: [], meta: {} }; return book.data; });
+  }
+  function bookUpload(file) {
+    var name = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('') + '.pdf';
+    return fetch(URL_ + '/storage/v1/object/book/' + name, {
+      method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + token(), 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: file
+    }).then(function (r) { if (!r.ok) throw new Error('upload ' + r.status); return name; });
+  }
+  function loadBook() {
+    return rpc('book_my_link').then(function (l) {
+      var box = $('book-box');
+      if (!l || !l.code) { box.textContent = ''; box.appendChild(el('p', 'note', 'ما في شجرة عائلة خاصة للحين.')); return; }
+      book.code = l.code; book.data = null;
+      $('book-open').href = '/q/#' + l.code; $('book-open').hidden = false;
+      if (l.title) $('book-title').textContent = l.title;
+      root.BOOKREVIEW.mount(box, {
+        rpc: rpc, owner: true, book: bookData, upload: bookUpload, toast: toast, newTab: true,
+        link: function (tree, node) { return '/q/#' + book.code + '/t/' + tree + (node ? '/' + node : ''); },
+        reload: function () { book.data = null; }
+      });
+    }).catch(function (e) {
+      if (!missing(e)) throw e;
+      $('book-box').textContent = '';
+      $('book-box').appendChild(el('p', 'note', 'تحتاج ملف 20270101_book.sql ينشغل بـ Supabase مرة وحدة.'));
+    });
+  }
+
   /* --- tabs and loading --- */
 
   function load(tab, force) {
@@ -621,6 +652,7 @@
       : tab === 'users' ? loadUsers(false)
       : tab === 'game' ? loadGame()
       : tab === 'questions' ? loadQuestions()
+      : tab === 'book' ? loadBook()
       : tab === 'flags' ? rpc('site_flags').then(flags).catch(function (e) {
         if (!missing(e)) throw e;
         $('flags').textContent = '';
@@ -636,7 +668,7 @@
   function show(tab) {
     state.tab = tab;
     document.querySelectorAll('.tabs .tab').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
-    ['overview', 'users', 'activity', 'game', 'questions', 'flags'].forEach(function (t) { $('p-' + t).hidden = t !== tab; });
+    ['overview', 'users', 'activity', 'game', 'questions', 'flags', 'book'].forEach(function (t) { $('p-' + t).hidden = t !== tab; });
     try { history.replaceState(null, '', '#' + tab); } catch (e) {}
     load(tab);
   }
@@ -666,7 +698,7 @@
       }
       gate('dash');
       var t = (location.hash || '').replace('#', '');
-      show(['overview', 'users', 'activity', 'game', 'questions', 'flags'].indexOf(t) >= 0 ? t : 'overview');
+      show(['overview', 'users', 'activity', 'game', 'questions', 'flags', 'book'].indexOf(t) >= 0 ? t : 'overview');
     }).catch(function (e) {
       if (missing(e)) { gate('g-setup'); return; }
       $('g-fail-msg').textContent = e.message;

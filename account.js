@@ -288,6 +288,13 @@
   // Done with a suggestion (added what I picked, or none): it goes.
   function dropTreeSuggestion(id) { return client.rpc('drop_tree_suggestion', { sid: id }).then(one); }
 
+  /* A private family book the account can open (it is an admin of it, or opened its link before):
+     { code, title } for the account menu, or null. */
+  function bookLink() {
+    if (!on || !client || !user) return Promise.resolve(null);
+    return client.rpc('book_my_link').then(one).catch(function () { return null; });
+  }
+
   // Deletes the account and everything saved in it (the database function cascades).
   function deleteAccount() {
     return client.rpc('delete_my_account').then(rows).then(signOut);
@@ -342,6 +349,7 @@
     stopFriendsLink: stopFriendsLink,
     treeSuggestions: treeSuggestions,
     dropTreeSuggestion: dropTreeSuggestion,
+    bookLink: bookLink,
     deleteAccount: deleteAccount
   };
 })(window);

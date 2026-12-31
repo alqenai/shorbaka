@@ -1,0 +1,490 @@
+/* شرباكة: the family book's page (shorbaka.com/q/#code). The code is the only way in; the trees come
+   from the database (book_open), never from the site's files. Anyone with the link looks; a signed-in
+   account suggests a change; the book's admins approve them here (or in /dash/), and their own
+   changes go in straight away. Addresses: #code, #code/t/<tree>, #code/t/<tree>/<person>, #code/review. */
+(function (root) {
+  'use strict';
+
+  var URL_ = 'https://jfvbubrhghmivdjfbcku.supabase.co';
+  var KEY = 'sb_publishable_nom1uzSkzypbyYisBt2-dQ_psJfSZEe';  // public key: the link's code and the admin checks guard the data
+  var STORE = 'shorbaka.auth';
+  var $ = function (id) { return document.getElementById(id); };
+  var A = root.ACCOUNT, D = root.BOOKDRAW, OPS = root.BOOKOPS;
+  var st = { code: '', book: null, fams: [], tree: null, zoom: 1, level: 1, focus: null, review: null, waiting: 0 };
+
+  /* ---------- database ---------- */
+  function token() {
+    try { var s = JSON.parse(localStorage.getItem(STORE) || 'null'); return (s && (s.access_token || (s.currentSession && s.currentSession.access_token))) || ''; }
+    catch (e) { return ''; }
+  }
+  function rpc(name, args, retried) {
+    return fetch(URL_ + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + (token() || KEY), 'Content-Type': 'application/json' },
+      body: JSON.stringify(args || {})
+    }).then(function (res) {
+      return res.text().then(function (txt) {
+        var body = null;
+        try { body = txt ? JSON.parse(txt) : null; } catch (e) {}
+        if (res.ok) return body;
+        var err = new Error((body && body.message) || ('HTTP ' + res.status)); err.status = res.status; err.code = body && body.code;
+        throw err;
+      });
+    }).catch(function (e) {
+      if (!retried && e.status === 401) return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return rpc(name, args, true); });
+      throw e;
+    });
+  }
+  function upload(file) {
+    var name = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('') + '.pdf';
+    return fetch(URL_ + '/storage/v1/object/book/' + name, {
+      method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + token(), 'Content-Type': 'application/pdf', 'x-upsert': 'false' }, body: file
+    }).then(function (r) { if (!r.ok) throw new Error('upload ' + r.status); return name; });
+  }
+
+  /* ---------- small things ---------- */
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function toast(t) { var x = $('toast'); x.textContent = t; x.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { x.hidden = true; }, 3000); }
+  function famLabel(f) { return (/^صفحات/.test(f) ? '' : 'عائلة ') + f; }
+  function treeTitle(t) { return t.roots.length === 1 ? t.roots[0].name : famLabel(t.fam); }
+  function link(treeId, nodeId) { return location.origin + '/q/#' + st.code + (treeId ? '/t/' + treeId + (nodeId ? '/' + nodeId : '') : ''); }
+  function view(id) { ['v-wait', 'v-gone', 'v-fail', 'v-home', 'v-tree', 'v-review'].forEach(function (v) { $(v).hidden = v !== id; }); }
+  var norm = function (s) { return String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652؟?]/g, '').replace(/\s+/g, ' ').trim(); };
+
+  /* ---------- loading ---------- */
+  function parseHash() {
+    var h = decodeURIComponent(location.hash.replace(/^#/, '')).split('/');
+    return { code: (h[0] || '').trim(), tree: h[1] === 't' ? parseInt(h[2], 10) : null, node: h[1] === 't' ? (h[3] || null) : null, review: h[1] === 'review' };
+  }
+  function load() {
+    var h = parseHash();
+    st.code = h.code;
+    if (!st.code) { view('v-gone'); return Promise.resolve(); }
+    return rpc('book_open', { p_code: st.code }).then(function (b) {
+      if (!b) { view('v-gone'); return; }
+      st.book = b;
+      b.trees = b.trees || [];
+      var fams = [], by = {};
+      b.trees.forEach(function (t) { if (!by[t.fam]) { by[t.fam] = { name: t.fam, trees: [] }; fams.push(by[t.fam]); } by[t.fam].trees.push(t); });
+      st.fams = fams;
+      document.title = (b.meta && b.meta.title || 'شجرة العائلة') + ' | شرباكة';
+      $('bar-title').textContent = b.meta && b.meta.title || 'شجرة العائلة';
+      $('bar-review').hidden = !b.admin;
+      if (b.admin) countWaiting();
+      route();
+    }).catch(function (e) { view('v-fail'); if (root.console) console.warn(e); });
+  }
+  function countWaiting() {
+    rpc('book_waiting').then(function (r) { st.waiting = (r || []).length; $('bar-review').textContent = 'الاقتراحات' + (st.waiting ? ' (' + st.waiting + ')' : ''); }).catch(function () {});
+  }
+  function route() {
+    if (!st.book) return;
+    var h = parseHash();
+    if (h.code !== st.code) { load(); return; }
+    closeSheet();
+    if (h.review && st.book.admin) return showReview();
+    var t = h.tree ? st.book.trees.filter(function (x) { return x.id === h.tree; })[0] : null;
+    if (t) return showTree(t, h.node);
+    showHome();
+  }
+  function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+
+  /* ---------- home ---------- */
+  function showHome() {
+    view('v-home');
+    var b = st.book, meta = b.meta || {};
+    var orig = $('h-original');
+    orig.hidden = !meta.original;
+    if (meta.original) {
+      orig.href = URL_ + '/storage/v1/object/public/book/' + encodeURIComponent(meta.original) + '?download=' + encodeURIComponent((meta.title || 'original') + '.pdf');
+      $('h-original-t').textContent = 'نزّل الملف الأصلي' + (meta.byline ? ' (' + meta.byline + ')' : '');
+    }
+    $('h-count').textContent = st.fams.length + ' عائلة · ' + b.trees.length + ' شجرة';
+    var box = $('h-fams'); box.textContent = '';
+    st.fams.forEach(function (f) {
+      var row = el('div', 'fam'), nm = el('button', 'nm', famLabel(f.name)), pdf = el('button', 'pdf', 'PDF');
+      nm.type = pdf.type = 'button';
+      nm.appendChild(el('small', '', f.trees.length + (f.trees.length === 1 ? ' شجرة' : f.trees.length <= 10 ? ' أشجار' : ' شجرة')));
+      nm.onclick = function () { go('#' + st.code + '/t/' + f.trees[0].id); };
+      pdf.onclick = function () { makePdf(f); };
+      row.appendChild(nm); row.appendChild(pdf); box.appendChild(row);
+    });
+    $('h-foot').textContent = (meta.byline ? 'جمع المعلومات: ' + meta.byline + ' · ' : '') + 'إعادة رسم وتنسيق الشجرة من خلال موقع شرباكة';
+    search();
+  }
+  function search() {
+    var q = norm($('h-q').value), box = $('h-res');
+    box.textContent = '';
+    if (q.length < 2) { box.hidden = true; return; }
+    var hits = [];
+    st.book.trees.forEach(function (t) {
+      OPS.walk(t.roots, function (n, up) { if (hits.length < 40 && norm(n.name).indexOf(q) >= 0) hits.push({ t: t, n: n, up: up }); });
+    });
+    box.hidden = false;
+    if (!hits.length) { box.appendChild(el('button', '', 'ما لقينا هالاسم')); return; }
+    hits.forEach(function (h) {
+      var b = el('button'); b.type = 'button';
+      b.appendChild(el('b', '', h.n.name + (h.up ? ' ' + (h.n.g === 'f' ? 'بنت' : 'بن') + ' ' + h.up.name.split(' ')[0] : '')));
+      b.appendChild(el('small', '', famLabel(h.t.fam) + ' · ' + treeTitle(h.t)));
+      b.onclick = function () { go('#' + st.code + '/t/' + h.t.id + '/' + h.n.i); };
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- a tree ---------- */
+  function showTree(t, focus) {
+    view('v-tree');
+    st.tree = t; st.focus = focus || null;
+    var fam = st.fams.filter(function (f) { return f.name === t.fam; })[0];
+    $('t-fam').textContent = famLabel(t.fam);
+    var row = $('t-trees'); row.textContent = '';
+    if (fam.trees.length > 1) fam.trees.forEach(function (x) {
+      var b = el('button', '', treeTitle(x)); b.type = 'button';
+      b.setAttribute('aria-current', String(x === t));
+      b.onclick = function () { go('#' + st.code + '/t/' + x.id); };
+      row.appendChild(b);
+      if (x === t) setTimeout(function () { b.scrollIntoView({ inline: 'center', block: 'nearest' }); }, 0);
+    });
+    row.hidden = fam.trees.length < 2;
+    $('t-title').textContent = treeTitle(t);
+    $('t-src').textContent = t.src ? 'الصفحة ' + t.src + ' في الملف الأصلي' + (t.label ? ' ' + t.label : '') : '';
+    var notes = $('t-notes'); notes.textContent = '';
+    (t.notes || []).forEach(function (n) { var hw = n.charAt(0) === '✍'; notes.appendChild(el('p', hw ? 'hw' : '', hw ? n.slice(1).trim() + ' (بخط اليد)' : n)); });
+    notes.hidden = !(t.notes || []).length;
+    var all = st.book.trees, i = all.indexOf(t);
+    $('t-prev').disabled = i <= 0; $('t-next').disabled = i >= all.length - 1;
+    $('t-prev').onclick = function () { if (i > 0) go('#' + st.code + '/t/' + all[i - 1].id); };
+    $('t-next').onclick = function () { if (i < all.length - 1) go('#' + st.code + '/t/' + all[i + 1].id); };
+    st.zoom = null; st.level = 1; tidyLabel();
+    draw();
+    window.scrollTo(0, 0);
+  }
+  function draw() {
+    var t = st.tree, roots = t.roots;
+    if (st.focus) { roots = JSON.parse(JSON.stringify(roots)); var f = OPS.find(roots, st.focus); if (f) f.hl = true; }
+    var pic = D.screenSVG(roots, st.level), box = $('t-svg'), cv = $('t-canvas');
+    if (st.zoom == null) st.zoom = Math.max(0.7, Math.min(1, (cv.clientWidth - 8) / pic.w));  // names about 11px at least: scroll for the rest
+    box.innerHTML = pic.svg;
+    var svg = box.querySelector('svg');
+    svg.setAttribute('width', Math.round(pic.w * st.zoom)); svg.setAttribute('height', Math.round(pic.h * st.zoom));
+    svg.onclick = function (e) { var g = e.target.closest && e.target.closest('.nd'); if (g) openPerson(g.getAttribute('data-i')); };
+    if (st.focus) {
+      var g = svg.querySelector('.nd[data-i="' + st.focus + '"]');
+      if (g) setTimeout(function () {
+        var r = g.getBoundingClientRect(), c = cv.getBoundingClientRect();
+        cv.scrollLeft += (r.left + r.width / 2) - (c.left + c.width / 2);
+        cv.scrollTop += (r.top + r.height / 2) - (c.top + c.height / 2);
+        cv.scrollIntoView({ block: 'center' });
+      }, 30);
+    } else {
+      cv.scrollTop = 0; cv.scrollLeft = cv.scrollWidth;  // RTL: start at the right
+    }
+  }
+  // «ترتيب» as on the site: each press gathers the tree tighter, then back to the start.
+  var LEVELS = [1, 2, 3, 0];
+  function tidyLabel() { if (st.level === 1) st.press = 0; $('t-tidy-t').textContent = st.press ? 'ترتيب ' + (st.press + 1) : 'ترتيب'; }
+  function tidy() {
+    // skip a step that comes out the same as the one shown (a small tree has fewer shapes)
+    var size = function (lv) { var p = D.screenSVG(st.tree.roots, lv); return p.w + 'x' + p.h; }, now = size(st.level);
+    for (var k = 0; k < LEVELS.length; k++) {
+      st.level = LEVELS[(LEVELS.indexOf(st.level) + 1) % LEVELS.length];
+      if (size(st.level) !== now || st.level === 1) break;
+    }
+    st.press = (st.press || 0) + 1; st.zoom = null; tidyLabel(); draw();
+  }
+  function zoomBy(k) {
+    var cv = $('t-canvas'), cx = cv.scrollLeft + cv.clientWidth / 2, cy = cv.scrollTop + cv.clientHeight / 2, old = st.zoom;
+    st.zoom = Math.max(0.25, Math.min(3, st.zoom * k));
+    var svg = $('t-svg').querySelector('svg');
+    if (!svg) return;
+    var w = parseFloat(svg.getAttribute('width')) / old, h = parseFloat(svg.getAttribute('height')) / old;
+    svg.setAttribute('width', Math.round(w * st.zoom)); svg.setAttribute('height', Math.round(h * st.zoom));
+    cv.scrollLeft = cx * st.zoom / old - cv.clientWidth / 2; cv.scrollTop = cy * st.zoom / old - cv.clientHeight / 2;
+  }
+
+  /* ---------- sheets ---------- */
+  function openSheet(build) { var b = $('sheet-body'); b.textContent = ''; build(b); $('sheet').hidden = false; $('dim').hidden = false; $('sheet').scrollTop = 0; }
+  function closeSheet() { $('sheet').hidden = true; $('dim').hidden = true; }
+  function where(id) {
+    var out = null;
+    OPS.walk(st.tree.roots, function (n, up) { if (n.i === id) out = { n: n, up: up }; });
+    if (!out) return null;
+    var chain = [], cur = out.up, guard = 0;
+    while (cur && guard++ < 8) { chain.push(cur.name.split(' ')[0]); var u = null; OPS.walk(st.tree.roots, function (n, p) { if (n === cur) u = p; }); cur = u; }
+    out.line = chain.length ? (out.n.g === 'f' ? 'بنت ' : 'بن ') + chain.join(' بن ') : '';
+    out.mother = null;
+    if (out.up) (out.up.groups || []).forEach(function (g) { if (g.label && (g.kids || []).indexOf(out.n) >= 0) out.mother = g.label.replace(/^✍\s*/, ''); });
+    return out;
+  }
+  function signedIn() { return !!(A && A.user && A.user()); }
+
+  function openPerson(id) {
+    var w = where(id);
+    if (!w) return;
+    var n = w.n;
+    openSheet(function (b) {
+      b.appendChild(el('h2', '', n.name));
+      if (w.line) b.appendChild(el('p', 'sub', w.line));
+      var pills = el('div', 'pills');
+      if (w.mother) pills.appendChild(el('span', '', w.mother));
+      var life = D.lifeLine(n); if (life) pills.appendChild(el('span', 'g', life));
+      if (pills.childNodes.length) b.appendChild(pills);
+      (n.notes || []).forEach(function (t) { b.appendChild(el('p', 'sub', t)); });
+      var s = el('div', 'stack');
+      var add = function (txt, cls, fn) { var x = el('button', 'big ' + cls, txt); x.type = 'button'; x.onclick = fn; s.appendChild(x); };
+      add('✏️ عدّل الاسم، الميلاد، الوفاة', 'line', function () { need(function () { editForm(n); }); });
+      add('＋ ضيف ولد أو بنت', 'line', function () { need(function () { kidForm(n); }); });
+      if (n.g !== 'f') add('＋ ضيف زوجة', 'line', function () { need(function () { wifeForm(n); }); });
+      add('💬 ملاحظة ثانية', 'soft', function () { need(function () { noteForm(n); }); });
+      add('🔗 شارك هالشخص', 'sand', function () { share(link(st.tree.id, n.i), n.name); });
+      b.appendChild(s);
+      if (!signedIn()) b.appendChild(el('p', 'small', 'للتعديل والإضافة لازم تسجل دخول (قوقل أو إيميل)، علشان نعرف منو اقترح.'));
+      else if (!st.book.admin) b.appendChild(el('p', 'small', 'أي تعديل يوصل للمشرفين، ويطلع بالشجرة بعد ما يوافقون عليه.'));
+    });
+  }
+
+  function need(fn) { if (signedIn()) fn(); else signIn(fn); }
+
+  function signIn(after) {
+    openSheet(function (b) {
+      b.appendChild(el('h2', '', 'سجل دخول'));
+      b.appendChild(el('p', 'sub', 'علشان نعرف منو اقترح التعديل. الشوف ما يحتاج دخول.'));
+      var g = el('div', 'gbtn'); b.appendChild(g);
+      var err = el('p', 'err');
+      var done = function (e) { if (e) { err.textContent = 'ما ضبط الدخول، جرّب مرة ثانية.'; return; } afterIn(after); };
+      if (A && A.on()) A.googleButton(g, done).catch(function () { g.textContent = ''; });
+      if (A && A.emailOn && A.emailOn()) {
+        b.appendChild(el('p', 'or', 'أو بالإيميل'));
+        var f = el('div', 'f'), mail = el('input'), send = el('button', 'big navy', 'أرسل لي كود'), code = el('input'), ok = el('button', 'big navy', 'دخول');
+        mail.type = 'email'; mail.placeholder = 'name@example.com'; mail.dir = 'ltr'; mail.autocomplete = 'email';
+        code.type = 'text'; code.inputMode = 'numeric'; code.placeholder = 'الكود اللي وصلك'; code.hidden = true; ok.hidden = true;
+        send.type = ok.type = 'button'; send.style.marginTop = ok.style.marginTop = '8px';
+        send.onclick = function () {
+          var v = mail.value.trim(); if (!/.+@.+\..+/.test(v)) { err.textContent = 'اكتب إيميلك صح'; return; }
+          send.disabled = true; err.textContent = '';
+          A.sendEmailCode(v).then(function () { code.hidden = ok.hidden = false; send.hidden = true; code.focus(); })
+            .catch(function () { send.disabled = false; err.textContent = 'ما قدرنا نرسل الكود، جرّب بعد شوي.'; });
+        };
+        ok.onclick = function () {
+          ok.disabled = true; err.textContent = '';
+          A.verifyEmailCode(mail.value.trim(), code.value.trim()).then(function () { afterIn(after); })
+            .catch(function () { ok.disabled = false; err.textContent = 'الكود مو صحيح'; });
+        };
+        f.appendChild(mail); f.appendChild(send); f.appendChild(code); f.appendChild(ok); b.appendChild(f);
+      }
+      b.appendChild(err);
+    });
+  }
+  function afterIn(after) {
+    // the account may be an admin: ask again with it
+    var keep = st.tree && st.tree.id;
+    rpc('book_open', { p_code: st.code }).then(function (bk) {
+      if (bk) { st.book.admin = bk.admin; st.book.owner = bk.owner; $('bar-review').hidden = !bk.admin; if (bk.admin) countWaiting(); }
+      meChip();
+      if (keep) after(); else closeSheet();
+    });
+  }
+
+  function field(f, label, el_) { var l = el('label', '', label); f.appendChild(l); f.appendChild(el_); return el_; }
+  function input(v, ph) { var i = el('input'); i.type = 'text'; i.value = v || ''; if (ph) i.placeholder = ph; return i; }
+  function lifeFields(f, p) {
+    var two = el('div', 'two'), a = el('div'), c = el('div');
+    var b = field(a, 'سنة الميلاد', input(p.b, 'مثال: 1950')), d = field(c, 'سنة الوفاة', input(p.d, ''));
+    b.inputMode = d.inputMode = 'numeric';
+    two.appendChild(a); two.appendChild(c); f.appendChild(two);
+    var tog = el('label', 'tog'), x = el('input');
+    x.type = 'checkbox'; x.checked = !!(p.x || p.d);
+    tog.appendChild(document.createTextNode(p.g === 'f' ? 'متوفية' : 'متوفي')); tog.appendChild(x); f.appendChild(tog);
+    return function () { return { b: b.value.trim(), d: d.value.trim(), x: x.checked || !!d.value.trim() }; };
+  }
+  function formSheet(title, build, submit) {
+    openSheet(function (b) {
+      b.appendChild(el('h2', '', title));
+      var f = el('div', 'f'), get = build(f);
+      var note = field(f, st.book.admin ? 'وش السبب؟ (اختياري)' : 'ملاحظة للمشرفين (اختياري)', el('textarea'));
+      var go = el('button', 'big navy', st.book.admin ? 'احفظ' : 'أرسل الاقتراح'), err = el('p', 'err');
+      go.type = 'button'; go.style.marginTop = '14px';
+      go.onclick = function () {
+        var op;
+        try { op = get(); } catch (e) { err.textContent = e.message; return; }
+        go.disabled = true; err.textContent = '';
+        submit(op, note.value.trim()).catch(function (e) { go.disabled = false; err.textContent = e && e.say || 'ما ضبط، جرّب مرة ثانية.'; });
+      };
+      var back = el('button', 'big soft', 'رجوع'); back.type = 'button'; back.style.marginTop = '8px'; back.onclick = closeSheet;
+      b.appendChild(f); b.appendChild(go); b.appendChild(back); b.appendChild(err);
+    });
+  }
+  function need1(v, what) { if (!String(v || '').trim()) throw new Error('اكتب ' + what); return v; }
+  function snapshot(n) { var o = { name: n.name, g: n.g }; if (n.notes && n.notes.length) o.notes = n.notes.slice(); ['b', 'd', 'x'].forEach(function (k) { if (n[k]) o[k] = n[k]; }); return o; }
+
+  function editForm(n) {
+    formSheet('تعديل «' + n.name + '»', function (f) {
+      var name = field(f, 'الاسم', input(n.name));
+      var notes = field(f, 'المعلومات تحت الاسم (كل سطر لحاله)', el('textarea')); notes.value = (n.notes || []).join('\n');
+      var life = lifeFields(f, n);
+      return function () {
+        need1(name.value, 'الاسم');
+        var set = Object.assign({ name: name.value.trim(), g: n.g, notes: notes.value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean) }, life());
+        var was = snapshot(n);
+        var same = function (o) { return JSON.stringify([o.name, o.notes || [], o.b || '', o.d || '', !!(o.x || o.d)]); };
+        if (same(was) === same(set)) throw new Error('ما تغيّر شي');
+        return { t: 'edit', i: n.i, was: was, set: set };
+      };
+    }, send);
+  }
+  function kidForm(n) {
+    formSheet('ضيف تحت «' + n.name + '»', function (f) {
+      var g = 'm', seg = el('div', 'seg'), boy = el('button', '', 'ولد'), girl = el('button', '', 'بنت');
+      boy.type = girl.type = 'button';
+      var setG = function (v) { g = v; boy.setAttribute('aria-pressed', String(v === 'm')); girl.setAttribute('aria-pressed', String(v === 'f')); };
+      boy.onclick = function () { setG('m'); }; girl.onclick = function () { setG('f'); }; setG('m');
+      seg.appendChild(boy); seg.appendChild(girl); f.appendChild(seg);
+      var name = field(f, 'الاسم', input('', ''));
+      var labels = (n.groups || []).filter(function (x) { return x.label; }).map(function (x) { return x.label; });
+      var sel = null, other = null;
+      if (n.g !== 'f') {
+        sel = field(f, 'أمه / أمها', el('select'));
+        var opt = function (v, t) { var o = el('option', '', t); o.value = v; sel.appendChild(o); };
+        opt('', 'ما أعرف / بدون'); labels.forEach(function (l) { opt('L:' + l, l.replace(/^✍\s*/, '')); }); opt('N', 'أم ثانية…');
+        other = input('', 'اسم الأم'); other.hidden = true; other.style.marginTop = '6px'; f.appendChild(other);
+        sel.onchange = function () { other.hidden = sel.value !== 'N'; if (!other.hidden) other.focus(); };
+      }
+      var life = lifeFields(f, { g: 'm' });
+      return function () {
+        need1(name.value, 'الاسم');
+        var op = { t: 'kid', of: n.i, of_name: n.name, p: Object.assign({ name: name.value.trim(), g: g }, life()) };
+        if (sel && sel.value.indexOf('L:') === 0) op.mother = sel.value.slice(2);
+        if (sel && sel.value === 'N') op.new_mother = need1(other.value, 'اسم الأم').trim();
+        return op;
+      };
+    }, send);
+  }
+  function wifeForm(n) {
+    formSheet('ضيف زوجة لـ«' + n.name + '»', function (f) {
+      var name = field(f, 'اسمها كامل', input('', ''));
+      return function () { return { t: 'wife', of: n.i, of_name: n.name, name: need1(name.value, 'اسمها').trim() }; };
+    }, send);
+  }
+  function noteForm(n) {
+    formSheet('ملاحظة عن «' + n.name + '»', function (f) {
+      f.appendChild(el('p', 'sub', 'اكتب أي شي ثاني تبي المشرفين يعرفونه (اسم غلط، شخص ناقص، أي تصحيح).'));
+      return function () { return { t: 'note', i: n.i, of_name: n.name }; };
+    }, function (op, note) {
+      if (!note) { var e = new Error(); e.say = 'اكتب الملاحظة'; return Promise.reject(e); }
+      return send(op, note);
+    });
+  }
+
+  // A suggestion; for admins, the change itself.
+  function send(op, note) {
+    var t = st.tree;
+    if (st.book.admin && op.t !== 'note') {
+      var roots = OPS.apply(t.roots, op), d = OPS.describe(op);
+      return rpc('book_save', { p_tree: t.id, p_roots: roots, p_what: d.title + (note ? ' (' + note + ')' : ''), p_sid: null }).then(function () {
+        t.roots = roots;
+        closeSheet(); toast('انحفظ بالشجرة ✓'); draw();
+      });
+    }
+    return rpc('book_suggest', { p_code: st.code, p_tree: t.id, p_op: op, p_note: note || '' }).then(function (r) {
+      if (r && r.error) { var e = new Error(r.error); e.say = r.error === 'wait' ? 'أرسلت وايد اقتراحات، جرّب بعد ساعة.' : r.error === 'in' ? 'سجل دخول أول.' : 'ما ضبط، جرّب مرة ثانية.'; throw e; }
+      openSheet(function (b) {
+        var ok = el('div', 'ok'); ok.appendChild(el('div', 'c', '✓')); ok.appendChild(el('h2', '', 'وصل اقتراحك'));
+        ok.appendChild(el('p', 'sub', 'المشرفين بيراجعونه، وإذا وافقوا بيطلع بالشجرة.'));
+        var x = el('button', 'big soft', 'تمام'); x.type = 'button'; x.style.marginTop = '14px'; x.onclick = closeSheet;
+        b.appendChild(ok); b.appendChild(x);
+      });
+    });
+  }
+
+  /* ---------- share, PDF ---------- */
+  function share(url, title) {
+    if (navigator.share) { navigator.share({ title: title || '', url: url }).catch(function () {}); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast('انسخ الرابط ✓'); }, function () { root.prompt('انسخ الرابط', url); });
+  }
+  // First the page's direction: «بالعرض», «بالطول», or each page the way it fits best.
+  function makePdf(fam) {
+    openSheet(function (b) {
+      b.appendChild(el('h2', '', 'PDF ' + famLabel(fam.name)));
+      b.appendChild(el('p', 'sub', 'كل صفحة فيها QR يفتح الشجرة نفسها بالموقع.'));
+      var s = el('div', 'stack');
+      [['', 'تلقائي (كل صفحة على راحتها)'], ['land', 'بالعرض'], ['port', 'بالطول']].forEach(function (o, i) {
+        var x = el('button', 'big ' + (i ? 'line' : 'navy'), o[1]); x.type = 'button';
+        x.onclick = function () { buildPdf(fam, o[0] || null); };
+        s.appendChild(x);
+      });
+      b.appendChild(s);
+    });
+  }
+  function buildPdf(fam, orient) {
+    var bar = el('i');
+    openSheet(function (b) {
+      b.appendChild(el('h2', '', 'PDF ' + famLabel(fam.name)));
+      b.appendChild(el('p', 'sub', 'قاعد يرسم الصفحات… كل صفحة فيها QR يفتح الشجرة نفسها.'));
+      var p = el('div', 'prog'); p.appendChild(bar); b.appendChild(p);
+    });
+    root.BOOKPDF.make(st.book, fam.trees, {
+      url: function (t) { return link(t.id); }, orient: orient,
+      progress: function (d, all) { bar.style.width = Math.round(d / all * 100) + '%'; }
+    }).then(function (blob) {
+      var name = (st.book.meta && st.book.meta.title ? st.book.meta.title + ' - ' : '') + famLabel(fam.name) + '.pdf';
+      var url = URL.createObjectURL(blob);
+      openSheet(function (b) {
+        b.appendChild(el('h2', '', 'جاهز'));
+        b.appendChild(el('p', 'sub', famLabel(fam.name) + ' · PDF'));
+        var s = el('div', 'stack');
+        var dl = el('a', 'big navy', 'حمّل ملف PDF'); dl.href = url; dl.download = name; s.appendChild(dl);
+        if (navigator.canShare && root.File) {
+          var file = new File([blob], name, { type: 'application/pdf' });
+          if (navigator.canShare({ files: [file] })) { var sh = el('button', 'big line', 'شارك الملف'); sh.type = 'button'; sh.onclick = function () { navigator.share({ files: [file], title: name }).catch(function () {}); }; s.appendChild(sh); }
+        }
+        var x = el('button', 'big soft', 'سكّر'); x.type = 'button'; x.onclick = closeSheet; s.appendChild(x);
+        b.appendChild(s);
+      });
+    }).catch(function (e) {
+      if (root.console) console.warn(e);
+      openSheet(function (b) { b.appendChild(el('h2', '', 'ما ضبط')); b.appendChild(el('p', 'sub', 'ما قدرنا نسوي الملف. جرّب مرة ثانية.')); });
+    });
+  }
+
+  /* ---------- admins ---------- */
+  function showReview() {
+    view('v-review');
+    if (!st.review) st.review = root.BOOKREVIEW.mount($('r-box'), {
+      rpc: rpc, owner: !!st.book.owner, book: function () { return st.book; }, upload: upload, toast: toast,
+      link: function (tree, node) { return '#' + st.code + '/t/' + tree + (node ? '/' + node : ''); },
+      changed: function (n) { st.waiting = n; $('bar-review').textContent = 'الاقتراحات' + (n ? ' (' + n + ')' : ''); },
+      reload: function () { rpc('book_open', { p_code: st.code }).then(function (b) { if (b) { st.book.trees = b.trees || []; st.book.meta = b.meta; var by = {}; st.fams = []; st.book.trees.forEach(function (t) { if (!by[t.fam]) { by[t.fam] = { name: t.fam, trees: [] }; st.fams.push(by[t.fam]); } by[t.fam].trees.push(t); }); } }); }
+    });
+    else st.review.refresh();
+  }
+
+  function meChip() {
+    var u = A && A.user && A.user();
+    $('bar-in').hidden = !!u || !(A && A.on());
+    $('bar-me').hidden = !u;
+    if (u) $('bar-me').textContent = u.first || u.name || u.email.split('@')[0];
+  }
+
+  /* ---------- start ---------- */
+  $('go-home').onclick = function () { if (st.code) go('#' + st.code); };
+  $('t-back').onclick = function () { go('#' + st.code); };
+  $('r-back').onclick = function () { history.length > 1 ? history.back() : go('#' + st.code); };
+  $('bar-review').onclick = function () { go('#' + st.code + '/review'); };
+  $('bar-in').onclick = function () { signIn(function () { closeSheet(); }); };
+  $('t-share').onclick = function () { share(link(st.tree.id), treeTitle(st.tree)); };
+  $('t-pdf').onclick = function () { makePdf(st.fams.filter(function (f) { return f.name === st.tree.fam; })[0]); };
+  $('t-tidy').onclick = tidy;
+  $('z-in').onclick = function () { zoomBy(1.25); };
+  $('z-out').onclick = function () { zoomBy(0.8); };
+  $('dim').onclick = closeSheet;
+  $('h-q').oninput = search;
+  window.addEventListener('hashchange', route);
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+
+  Promise.all([document.fonts ? document.fonts.load('600 10px "Readex Pro"').catch(function () {}) : null,
+    A ? A.ready.catch(function () {}) : null]).then(function () {
+    meChip();
+    if (A) A.onChange(function () { meChip(); });
+    return load();
+  });
+})(window);

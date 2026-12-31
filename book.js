@@ -112,6 +112,8 @@
     $('h-by').textContent = meta.byline ? 'جمع المعلومات: ' + meta.byline : '';
     var people = 0;
     b.trees.forEach(function (t) { OPS.walk(t.roots, function (n) { if (!(st.hideF && n.g === 'f')) people++; }); });
+    var sx = b.stats || null; $('h-st2').hidden = !sx;
+    if (sx) { $('h-n-add').textContent = sx.added || 0; $('h-n-ed').textContent = sx.edited || 0; $('h-n-wait').textContent = sx.wait || 0; }
     $('h-n-fam').textContent = st.fams.length; $('h-n-tree').textContent = b.trees.length; $('h-n-ppl').textContent = people.toLocaleString('en-US');
     var trees = function (k) { return k + (k === 1 ? ' شجرة' : k <= 10 ? ' أشجار' : ' شجرة'); };
     var box = $('h-fams'); box.textContent = '';

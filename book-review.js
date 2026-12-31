@@ -180,12 +180,15 @@
             yes.disabled = no.disabled = true; err.textContent = '';
             Promise.resolve(o.book()).then(function (book) {
               if (r.op.t === 'note') return o.rpc('book_decide', { p_sid: r.id, p_yes: true });
-              var t = treeOf(book, r.tree);
+              var t = treeOf(book, r.tree), roots;
               if (!t) throw new Error('missing');
-              var roots = apply(t.roots, r.op);
+              // always on the tree as it is now in the database, never on the copy loaded earlier
+              return o.rpc('book_tree', { p_tree: r.tree }).then(function (now) { if (Array.isArray(now)) t.roots = now; roots = apply(t.roots, r.op); return go(); });
+              function go() {
               return o.rpc('book_save', { p_tree: r.tree, p_roots: roots, p_what: d.title + ' (اقتراح ' + (r.from || '') + ')', p_sid: r.id }).then(function () {
                 t.roots = roots; if (o.saved) o.saved(r.tree, roots);
               });
+              }
             }).then(function () { say('انضاف للشجرة'); waiting(); }).catch(function (e) {
               yes.disabled = no.disabled = false;
               err.textContent = e && e.message === 'missing' ? 'الشخص اللي يتكلم عنه ما عاد موجود بالشجرة (يمكن تغيّر). ارفضه أو عدّل بنفسك.' : 'ما ضبط، جرّب مرة ثانية.';

@@ -78,7 +78,10 @@
     }).catch(function (e) { view('v-fail'); if (root.console) console.warn(e); });
   }
   function countWaiting() {
-    rpc('book_waiting').then(function (r) { st.waiting = (r || []).length; $('bar-review').textContent = 'الاقتراحات' + (st.waiting ? ' (' + st.waiting + ')' : ''); }).catch(function () {});
+    return rpc('book_waiting').then(function (r) {
+      st.rows = r || []; st.waiting = st.rows.length; $('bar-review').textContent = 'الاقتراحات' + (st.waiting ? ' (' + st.waiting + ')' : '');
+      if (!$('v-tree').hidden && st.tree) { treeSugg(); draw(); }
+    }).catch(function () {});
   }
   function route() {
     if (!st.book) return;
@@ -178,7 +181,7 @@
     document.body.classList.add('wide');
     $('t-prev').onclick = function () { if (i > 0) go('#' + base() + '/t/' + all[i - 1].id); };
     $('t-next').onclick = function () { if (i < all.length - 1) go('#' + base() + '/t/' + all[i + 1].id); };
-    st.zoom = null; st.level = 'fit'; tidyLabel();
+    st.zoom = null; st.level = 'fit'; tidyLabel(); treeSugg();
     draw();
     window.scrollTo(0, 0);
   }
@@ -190,7 +193,12 @@
   function draw() {
     var t = st.tree, roots = t.roots;
     fitStage();
-    if (st.focus) { roots = JSON.parse(JSON.stringify(roots)); var f = OPS.find(roots, st.focus); if (f) f.hl = true; }
+    var mk = st.book.admin ? marks() : {};
+    if (st.focus || Object.keys(mk).length) {
+      roots = JSON.parse(JSON.stringify(roots));
+      OPS.walk(roots, function (n) { if (mk[n.i]) n.fresh = true; });
+      var f = st.focus && OPS.find(roots, st.focus); if (f) f.hl = true;
+    }
     var cv = $('t-canvas'), fw = cv.clientWidth - 24, fh = cv.clientHeight - 76, box = $('t-svg');
     var pic, fitOf = function (p) { return Math.min(fw / p.w, fh / p.h); };
     if (st.level === 'fit') {  // try every shape, keep the one that shows the whole tree biggest
@@ -427,12 +435,61 @@
     });
   }
 
+  // The tree as it is in the database now: a change is always made on it, never on an old copy.
+  function latest(t) { return rpc('book_tree', { p_tree: t.id }).then(function (r) { if (Array.isArray(r)) t.roots = r; return t; }); }
+
+  /* ---------- suggestions on the tree itself (admins) ---------- */
+  function rowsHere() { return (st.rows || []).filter(function (r) { return st.tree && r.tree === st.tree.id; }); }
+  function marks() { var m = {}; rowsHere().forEach(function (r) { var o = r.op || {}; var id = o.i || o.of; if (id) m[id] = true; }); return m; }
+  function treeSugg() {
+    var box = $('t-sugg'), rows = st.book && st.book.admin ? rowsHere() : [];
+    box.textContent = ''; box.hidden = !rows.length;
+    if (!rows.length) return;
+    box.appendChild(el('h3', '', rows.length === 1 ? 'اقتراح واحد على هالشجرة' : rows.length + ' اقتراحات على هالشجرة'));
+    rows.forEach(function (r) {
+      var d = OPS.describe(r.op || {}), c = el('div', 'sg');
+      c.appendChild(el('b', '', d.title));
+      c.appendChild(el('small', '', 'من ' + (r.from || r.email || '')));
+      if (d.before.length || d.after.length) {
+        var cmp = el('div', 'cmp');
+        var a = el('div', 'was'); a.appendChild(el('i', '', 'قبل')); a.appendChild(document.createTextNode(d.before.join('، ')));
+        var b = el('div', 'now'); b.appendChild(el('i', '', 'بعد')); b.appendChild(document.createTextNode(d.after.join('، ')));
+        cmp.appendChild(a); cmp.appendChild(b); c.appendChild(cmp);
+      }
+      if (r.note) c.appendChild(el('p', 'nt', 'ملاحظته: ' + r.note));
+      var act = el('div', 'act'), yes = el('button', 'y', r.op && r.op.t === 'note' ? '✓ تم' : '✓ موافق'), no = el('button', 'n', '✕ رفض'), where_ = el('button', 'w', 'وينه؟'), err = el('p', 'err');
+      yes.type = no.type = where_.type = 'button';
+      var id = r.op && (r.op.i || r.op.of);
+      where_.onclick = function () { st.focus = id; st.zoom = null; draw(); };
+      where_.hidden = !id;
+      yes.onclick = function () {
+        yes.disabled = no.disabled = true; err.textContent = '';
+        var t = st.tree, roots;
+        var job = r.op.t === 'note' ? rpc('book_decide', { p_sid: r.id, p_yes: true }) : latest(t).then(function () {
+          roots = OPS.apply(t.roots, r.op);
+          return rpc('book_save', { p_tree: t.id, p_roots: roots, p_what: d.title + ' (اقتراح ' + (r.from || '') + ')', p_sid: r.id }).then(function () { t.roots = roots; });
+        });
+        job.then(function () { toast(r.op.t === 'note' ? 'تم ✓' : 'انضاف للشجرة ✓'); countWaiting(); })
+          .catch(function (e) { yes.disabled = no.disabled = false; err.textContent = e && e.message === 'missing' ? 'الشخص اللي يتكلم عنه ما عاد موجود بالشجرة. ارفضه أو عدّل بنفسك.' : 'ما ضبط، جرّب مرة ثانية.'; });
+      };
+      no.onclick = function () {
+        yes.disabled = no.disabled = true;
+        rpc('book_decide', { p_sid: r.id, p_yes: false }).then(function () { toast('انرفض'); countWaiting(); }).catch(function () { yes.disabled = no.disabled = false; err.textContent = 'ما ضبط، جرّب مرة ثانية.'; });
+      };
+      act.appendChild(yes); act.appendChild(no); act.appendChild(where_);
+      c.appendChild(act); c.appendChild(err); box.appendChild(c);
+    });
+  }
+
   // A suggestion; for admins, the change itself.
   function send(op, note) {
     var t = st.tree;
     if (st.book.admin && op.t !== 'note') {
-      var roots = OPS.apply(t.roots, op), d = OPS.describe(op);
-      return rpc('book_save', { p_tree: t.id, p_roots: roots, p_what: d.title + (note ? ' (' + note + ')' : ''), p_sid: null }).then(function () {
+      var roots, d = OPS.describe(op);
+      return latest(t).then(function () {
+        roots = OPS.apply(t.roots, op);
+        return rpc('book_save', { p_tree: t.id, p_roots: roots, p_what: d.title + (note ? ' (' + note + ')' : ''), p_sid: null });
+      }).then(function () {
         t.roots = roots;
         closeSheet(); toast('انحفظ بالشجرة ✓'); draw();
       });

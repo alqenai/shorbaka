@@ -270,6 +270,7 @@
       add('✏️ عدّل الاسم، الميلاد، الوفاة', 'line', function () { need(function () { editForm(n); }); });
       add('＋ ضيف ولد أو بنت', 'line', function () { need(function () { kidForm(n); }); });
       if (n.g !== 'f') add('＋ ضيف زوجة', 'line', function () { need(function () { wifeForm(n); }); });
+      if (st.tree.roots.indexOf(n) >= 0) add(n.g === 'f' ? '＋ ضيف أبوها' : '＋ ضيف أبوه', 'line', function () { need(function () { dadForm(n); }); });
       add('🗑 شيل هالاسم (مضاف غلط)', 'soft', function () { need(function () { removeForm(n); }); });
       add('💬 ملاحظة ثانية', 'soft', function () { need(function () { noteForm(n); }); });
       add('🔗 شارك هالشخص', 'sand', function () { share(link(st.tree.id, n.i), n.name); });
@@ -399,6 +400,13 @@
     formSheet('ضيف زوجة لـ«' + n.name + '»', function (f) {
       var name = field(f, 'اسمها كامل', input('', ''));
       return function () { return { t: 'wife', of: n.i, of_name: n.name, name: need1(name.value, 'اسمها').trim() }; };
+    }, send);
+  }
+  function dadForm(n) {
+    formSheet('ضيف أبو «' + n.name + '»', function (f) {
+      var name = field(f, 'اسم الأب', input('', ''));
+      var life = lifeFields(f, { g: 'm' });
+      return function () { return { t: 'dad', i: n.i, of_name: n.name, p: Object.assign({ name: need1(name.value, 'اسمه').trim(), g: 'm' }, life()) }; };
     }, send);
   }
   function removeForm(n) {

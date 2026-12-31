@@ -6,6 +6,7 @@
      { t: 'kid', of, of_name, mother: label | null | '', new_mother, p: {name, g, b, d, x} }   a son or daughter
      { t: 'wife', of, of_name, name }   a wife (a pill «زوجته …» under him)
      { t: 'note', i, of_name }   just words for the admins (the suggestion's note)
+     { t: 'dad', i, of_name, p: {name, b, d, x} }   a father above a top name of the tree
      { t: 'remove', i, of_name, was: {name, ...}, under: N }   take a wrongly added person out, with everyone under them */
 (function (root) {
   'use strict';
@@ -32,6 +33,16 @@
   function apply(roots, op) {
     var out = JSON.parse(JSON.stringify(roots || []));
     if (op.t === 'note') return out;
+    if (op.t === 'dad') {
+      var top = out.findIndex(function (r) { return r.i === op.i; });
+      if (top < 0) throw new Error('missing');
+      var dad = person(op.p || {});
+      if (!dad.name) throw new Error('empty');
+      dad.i = nextId(out); dad.g = 'm'; if (dad.d) dad.x = true;
+      dad.groups = [{ label: null, kids: [out[top]] }];
+      out[top] = dad;
+      return out;
+    }
     if (op.t === 'remove') {
       var hit = false;
       var drop = function (list) { var j = list.findIndex(function (k) { return k.i === op.i; }); if (j >= 0) { list.splice(j, 1); hit = true; } };
@@ -95,6 +106,7 @@
       return { title: 'إضافة ' + under, before: ['—'], after: lines(op.p).concat(m ? [m] : []) };
     }
     if (op.t === 'wife') return { title: 'إضافة زوجة لـ«' + (op.of_name || '') + '»', before: ['—'], after: ['زوجته ' + (op.name || '')] };
+    if (op.t === 'dad') return { title: 'إضافة أبو لـ«' + (op.of_name || '') + '»', before: ['—'], after: lines(op.p).concat(['أبو ' + (op.of_name || '')]) };
     if (op.t === 'remove') return { title: 'شيل «' + (op.of_name || '') + '» من الشجرة', before: lines(op.was).concat(op.under ? ['وتحته ' + op.under + ' اسم'] : []), after: ['ينشال من الشجرة' + (op.under ? ' مع اللي تحته' : '')] };
     return { title: 'ملاحظة' + (op.of_name ? ' عن «' + op.of_name + '»' : ''), before: [], after: [] };
   }

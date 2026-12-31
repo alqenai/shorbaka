@@ -153,6 +153,9 @@
     .mebtn.sm { margin-top: 0; padding: 5px 12px; font-size: .78rem; }
     .sheet .meis { text-align: center; background: #F6E3B4; color: #6B5210; border-radius: 12px; padding: 8px; font-weight: 700; font-size: .88rem; margin: 6px 0 4px; }
     @media (max-width: 480px) { #bar-me { display: none !important; } }
+    .footbrand { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px auto 4px; text-decoration: none; color: var(--slate); font-size: .78rem; font-weight: 600; width: max-content; }
+    .footbrand img { height: 18px; } .footbrand .wm { height: 20px; } .footbrand span { direction: ltr; }
+    .chip.where { background: #FBEFC9; color: #7A5F12; }
     .mine .msum { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 10px; }
     .mine .st { border-radius: 999px; padding: 2px 10px; font-size: .74rem; font-weight: 700; white-space: nowrap; }
     .mine .st.wait { background: #FFF3D6; color: #8A6A12; } .mine .st.yes, .mine .st.saved { background: #E3F6F4; color: #12786F; } .mine .st.no { background: #FDEDEB; color: #B6483E; }
@@ -215,6 +218,7 @@
   <header class="bar">
     <button class="home" id="go-home" type="button"><img src="/brand/logo/svg/mark-for-light-bg.svg" alt=""><span id="bar-title">شجرة العائلة</span></button>
     <span class="sp"></span>
+    <button class="chip where" id="bar-where" type="button" hidden></button>
     <button class="chip navy" id="bar-review" type="button" hidden>الاقتراحات</button>
     <button class="chip line" id="bar-in" type="button" hidden>دخول</button>
     <button class="chip line" id="bar-mine" type="button" hidden>تعديلاتي</button>
@@ -243,6 +247,7 @@
       <div id="h-fams"></div>
       <p class="foot" id="h-foot"></p>
       <p class="foot fd" id="h-founder"></p>
+      <a class="footbrand" href="https://shorbaka.com/" target="_blank" rel="noopener"><img src="/brand/logo/svg/mark-for-light-bg.svg" alt=""><img class="wm" src="/brand/logo/svg/wordmark-for-light-bg.svg" alt="شرباكة"><span>shorbaka.com</span></a>
     </section>
 
     <section id="v-tree" hidden>
@@ -291,6 +296,6 @@
   <script src="/book-draw.js?v=15"></script>
   <script src="/book-review.js?v=12"></script>
   <script src="/book-pdf.js?v=14"></script>
-  <script src="/book.js?v=32"></script>
+  <script src="/book.js?v=33"></script>
 </body>
 </html>

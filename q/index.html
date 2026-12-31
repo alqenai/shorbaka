@@ -60,6 +60,11 @@
     .search { margin: 18px 0 6px; position: relative; }
     .sg a.tel { color: #137A70; font-weight: 600; text-decoration: none; }
     .mph { margin-bottom: 10px; } .mph-row { display: flex; gap: 8px; align-items: center; } .mph-row input { flex: 1; min-width: 0; } .mph-row .chip { flex: none; padding: 10px 16px; }
+    .vfull { display: none; margin-inline-start: auto; }
+    body.vonly .vfull { display: inline-flex; }
+    body.vonly #t-back, body.vonly .acts, body.vonly #t-trees, body.vonly #t-sugg, body.vonly #t-orig, body.vonly #t-me, body.vonly #t-pos,
+    body.vonly .hint, body.vonly #t-show, body.vonly .nav, body.vonly #bar-where, body.vonly #bar-review, body.vonly #bar-mine { display: none !important; }
+    body.vonly #t-svg .nd { cursor: default; }
     .intro { margin: 4px 0 6px; }
     .intro summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--gold); font-size: .84rem; font-weight: 600; padding: 6px 2px; }
     .intro summary::-webkit-details-marker { display: none; }
@@ -275,7 +280,7 @@
     </section>
 
     <section id="v-tree" hidden>
-      <div class="crumb"><button class="back" id="t-back" type="button"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>كل العائلات</button></div>
+      <div class="crumb"><button class="back" id="t-back" type="button"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>كل العائلات</button><button class="chip line vfull" id="t-full" type="button">افتح الشجرة بالموقع</button></div>
       <div class="head">
         <div class="top"><span class="fp" id="t-fam"></span><span class="pos" id="t-pos"></span><span class="sp" style="flex:1"></span><button class="mebtn sm" id="t-me" type="button" hidden></button></div>
         <h1 id="t-title"></h1>
@@ -332,6 +337,6 @@
   <script src="/book-draw.js?v=20"></script>
   <script src="/book-review.js?v=13"></script>
   <script src="/book-pdf.js?v=16"></script>
-  <script src="/book.js?v=47"></script>
+  <script src="/book.js?v=48"></script>
 </body>
 </html>

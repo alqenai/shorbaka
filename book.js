@@ -57,7 +57,7 @@
   function parseHash() {
     var h = decodeURIComponent(location.hash.replace(/^#/, '')).split('/');
     var c = (h[0] || '').trim();
-    return { hideF: /\.nf$/.test(c), code: c.replace(/\.nf$/, ''), tree: h[1] === 't' ? parseInt(h[2], 10) : null, node: h[1] === 't' ? (h[3] || null) : null, review: h[1] === 'review' };
+    return { hideF: /\.nf$/.test(c), code: c.replace(/\.nf$/, ''), tree: h[1] === 't' || h[1] === 'v' ? parseInt(h[2], 10) : null, node: h[1] === 't' ? (h[3] || null) : null, view: h[1] === 'v', review: h[1] === 'review' };
   }
   function load() {
     var h = parseHash();
@@ -98,6 +98,9 @@
     if (h.hideF !== st.hideF) { st.hideF = h.hideF; }
     D.setHideF(st.hideF);
     closeSheet();
+    // a shared tree (#code/v/<tree>): the drawing alone to look at, like the PDF page, with zoom and fit
+    st.vonly = !!(h.view && h.tree); document.body.classList.toggle('vonly', st.vonly);
+    $('t-full').textContent = 'افتح ' + ((st.book.meta || {}).title || 'شجرة العائلة') + ' كاملة';
     if (h.review && st.book.admin) return showReview();
     var t = h.tree ? st.book.trees.filter(function (x) { return x.id === h.tree; })[0] : null;
     if (t) return showTree(t, h.node);
@@ -253,12 +256,12 @@
   function draw() {
     var t = st.tree, roots = t.roots;
     fitStage();
-    var mk = canEdit() ? marks() : {}, mine = st.me && st.me.tree === t.id ? st.me.i : null;
+    var mk = canEdit() && !st.vonly ? marks() : {}, mine = st.me && st.me.tree === t.id ? st.me.i : null;
     var vf = claimed(t);
     st.sgMap = {};
-    var pend = canEdit() ? rowsHere().filter(function (r) { return r.op && ['note', 'me', 'mod'].indexOf(r.op.t) < 0; }) : [];
+    var pend = canEdit() && !st.vonly ? rowsHere().filter(function (r) { return r.op && ['note', 'me', 'mod'].indexOf(r.op.t) < 0; }) : [];
     if (pend.length) { roots = withSugg(roots, pend); mk = {}; }
-    var ch = canEdit() && st.chg && st.chg[t.id] ? st.chg[t.id].m : {};
+    var ch = canEdit() && !st.vonly && st.chg && st.chg[t.id] ? st.chg[t.id].m : {};
     $('lg-chg').hidden = !Object.keys(ch).length;
     if (st.focus || mine || Object.keys(mk).length || Object.keys(vf).length || Object.keys(ch).length) {
       if (!pend.length) roots = JSON.parse(JSON.stringify(roots));
@@ -275,7 +278,7 @@
     box.innerHTML = pic.svg;
     var svg = box.querySelector('svg');
     svg.setAttribute('width', Math.round(pic.w * st.zoom)); svg.setAttribute('height', Math.round(pic.h * st.zoom));
-    svg.onclick = function (e) { var g = e.target.closest && e.target.closest('.nd'); if (!g) return; var i = g.getAttribute('data-i'); if (st.sgMap[i]) openSugg(st.sgMap[i]); else openPerson(i); };
+    svg.onclick = function (e) { if (st.vonly) return; var g = e.target.closest && e.target.closest('.nd'); if (!g) return; var i = g.getAttribute('data-i'); if (st.sgMap[i]) openSugg(st.sgMap[i]); else openPerson(i); };
     if (st.focus) {
       var g = svg.querySelector('.nd[data-i="' + st.focus + '"]');
       if (g) setTimeout(function () {
@@ -1054,6 +1057,7 @@
   /* ---------- start ---------- */
   $('go-home').onclick = function () { if (st.code) go('#' + base()); };
   $('t-back').onclick = function () { go('#' + base()); };
+  $('t-full').onclick = function () { go('#' + base()); };  // from a shared tree to the whole book
   $('r-back').onclick = function () { history.length > 1 ? history.back() : go('#' + base()); };
   $('bar-review').onclick = function () { go('#' + base() + '/review'); };
   $('bar-mine').onclick = function () { if (st.book) mine(); };
@@ -1063,7 +1067,7 @@
       b.appendChild(el('h2', '', 'شارك هالشجرة'));
       b.appendChild(el('p', 'sub', 'الرابط يفتح هالشجرة على طول، وبنفس اختياراتك في «اعرض».'));
       var s = el('div', 'stack'), x = el('button', 'big navy', 'شارك الرابط'); x.type = 'button';
-      x.onclick = function () { closeSheet(); share(link(st.tree.id, null, st.hideF || !st.show.f, true), treeTitle(st.tree)); };
+      x.onclick = function () { closeSheet(); share(link(st.tree.id, null, st.hideF || !st.show.f, true).replace('/t/', '/v/'), treeTitle(st.tree)); };
       s.appendChild(x); b.appendChild(s);
     });
   };

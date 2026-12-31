@@ -153,19 +153,17 @@
     .mebtn.sm { margin-top: 0; padding: 5px 12px; font-size: .78rem; }
     .sheet .meis { text-align: center; background: #F6E3B4; color: #6B5210; border-radius: 12px; padding: 8px; font-weight: 700; font-size: .88rem; margin: 6px 0 4px; }
     @media (max-width: 480px) { #bar-me { display: none !important; } }
-    .sfoot { margin: 34px auto 0; max-width: 560px; background: #fff; border-radius: 22px; padding: 24px 20px 18px; text-align: center; box-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(14, 42, 71, .06); position: relative; overflow: hidden; }
-    .sfoot::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--coral), var(--gold) 50%, var(--teal)); }
-    .sf-brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; }
-    .sf-brand img { height: 28px; } .sf-brand .wm { height: 30px; }
-    .sf-credit { margin: 14px auto 0; max-width: 420px; font-size: .8rem; line-height: 1.9; color: var(--slate); }
-    .sf-rule { display: flex; align-items: center; gap: 10px; margin: 16px 0 12px; }
-    .sf-rule::before, .sf-rule::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-    .sf-rule i { width: 7px; height: 7px; background: var(--gold); transform: rotate(45deg); border-radius: 1.5px; opacity: .7; }
-    .sf-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .sf-fd { font-size: .76rem; color: var(--soft); text-align: start; margin: 0; }
-    .sf-fd b { display: block; color: var(--navy); font-size: .84rem; font-weight: 700; }
-    .sf-site { direction: ltr; font-size: .78rem; font-weight: 700; color: var(--navy); text-decoration: none; background: var(--sand); border-radius: 999px; padding: 6px 14px; }
-    @media (max-width: 420px) { .sf-row { flex-direction: column; } .sf-fd { text-align: center; } }
+    .sfoot { background: #fff; border-top: 1px solid var(--line); padding: 18px 14px calc(18px + env(safe-area-inset-bottom)); }
+    .sf-in { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; flex-wrap: wrap; }
+    .sf-main { flex: 1 1 320px; min-width: 0; }
+    .sf-brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+    .sf-brand img { height: 24px; } .sf-brand .wm { height: 26px; }
+    .sf-credit { margin: 6px 0 0; font-size: .76rem; line-height: 1.8; color: var(--slate); }
+    .sf-side { display: flex; align-items: center; gap: 14px; flex: none; }
+    .sf-fd { margin: 0; font-size: .72rem; color: var(--soft); line-height: 1.5; }
+    .sf-fd b { display: block; color: var(--navy); font-size: .82rem; font-weight: 700; }
+    .sf-site { direction: ltr; font-size: .76rem; font-weight: 700; color: var(--navy); text-decoration: none; background: var(--sand); border-radius: 999px; padding: 6px 12px; }
+    @media (max-width: 560px) { .sf-side { width: 100%; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 12px; } }
     .footbrand { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px auto 4px; text-decoration: none; color: var(--slate); font-size: .78rem; font-weight: 600; width: max-content; }
     .footbrand img { height: 18px; } .footbrand .wm { height: 20px; } .footbrand span { direction: ltr; }
     .chip.where { background: #FBEFC9; color: #7A5F12; }
@@ -295,16 +293,19 @@
       <div class="tv-head"><button class="back" id="r-back" type="button">‹ رجوع</button></div>
       <div class="review" id="r-box"></div>
     </section>
-    <footer id="site-foot" class="sfoot" hidden>
-      <a class="sf-brand" href="https://shorbaka.com/" target="_blank" rel="noopener" aria-label="شرباكة"><img src="/brand/logo/svg/mark-for-light-bg.svg" alt=""><img class="wm" src="/brand/logo/svg/wordmark-for-light-bg.svg" alt="شرباكة"></a>
-      <p class="sf-credit" id="h-foot"></p>
-      <div class="sf-rule"><i></i></div>
-      <div class="sf-row">
+  </main>
+  <footer id="site-foot" class="sfoot" hidden>
+    <div class="sf-in">
+      <div class="sf-main">
+        <a class="sf-brand" href="https://shorbaka.com/" target="_blank" rel="noopener" aria-label="شرباكة"><img src="/brand/logo/svg/mark-for-light-bg.svg" alt=""><img class="wm" src="/brand/logo/svg/wordmark-for-light-bg.svg" alt="شرباكة"></a>
+        <p class="sf-credit" id="h-foot"></p>
+      </div>
+      <div class="sf-side">
         <p class="sf-fd" id="h-founder"></p>
         <a class="sf-site" href="https://shorbaka.com/" target="_blank" rel="noopener">shorbaka.com</a>
       </div>
-    </footer>
-  </main>
+    </div>
+  </footer>
 
   <div class="dim" id="dim" hidden></div>
   <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true"><div class="grab"></div><div id="sheet-body"></div></div>
@@ -315,6 +316,6 @@
   <script src="/book-draw.js?v=19"></script>
   <script src="/book-review.js?v=12"></script>
   <script src="/book-pdf.js?v=16"></script>
-  <script src="/book.js?v=38"></script>
+  <script src="/book.js?v=39"></script>
 </body>
 </html>

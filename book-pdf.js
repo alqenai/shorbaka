@@ -95,6 +95,10 @@
       g += '<rect x="' + (P.w - 58 - bw - 24) + '" y="11" width="' + (bw + 34) + '" height="18" fill="#fff"/>' +
         '<g transform="translate(' + (P.w - 76) + ',14)">' + A.light.replace('<svg ', '<svg width="17" height="11" ') + '</g>' +
         '<text x="' + (P.w - 80) + '" y="24" font-size="9.5" font-weight="700" fill="' + C.navy + '" text-anchor="start" direction="rtl">' + esc(bt) + '</text>';
+      // the print date, in the middle of the top border
+      var pd = 'تاريخ الطباعة: ' + printDate(), pw = R.tw(pd, 7.5, 400);
+      g += '<rect x="' + (P.w / 2 - pw / 2 - 8) + '" y="13" width="' + (pw + 16) + '" height="14" fill="#fff"/>' +
+        '<text x="' + P.w / 2 + '" y="23.3" font-size="7.5" fill="' + C.soft + '" text-anchor="middle" direction="rtl">' + pd + '</text>';
       var fw = R.tw(famLine, 9.5, 600);
       g += '<rect x="50" y="11" width="' + (fw + 30) + '" height="18" fill="#fff"/>' +
         '<rect x="56" y="12" width="' + (fw + 18) + '" height="16" rx="8" fill="' + C.pill + '" stroke="' + C.gold + '" stroke-width="0.9"/>' +

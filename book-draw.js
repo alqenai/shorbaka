@@ -50,9 +50,11 @@
   const womanLine = t => /^(✍\s*)?(زوج|ازواج|امه|امها|امهم|أمه|أمها|أمهم|والدت)/.test(String(t).trim());
   // «متوفي» goes on its own small, light line under the name (so the drawing keeps its width)
   const DEAD = '\u2063';
+  // admins only: «أضافه …» / «عدّله …» in violet under a name added or changed since the original file
+  const CHG = '\u2064';
   function noteSVG(t, x, y, anchor) {
-    const d = t.charAt(0) === DEAD;
-    return `<text x="${x}" y="${y}" font-size="${d ? BASE.note * 0.88 : BASE.note}" fill="${d ? '#9AABBC' : C.slate}" text-anchor="${anchor}" direction="rtl">${esc(d ? t.slice(1) : t)}</text>`;
+    const d = t.charAt(0) === DEAD, c = t.charAt(0) === CHG;
+    return `<text x="${x}" y="${y}" font-size="${d || c ? BASE.note * 0.88 : BASE.note}" ${c ? 'font-weight="600" ' : ''}fill="${d ? '#9AABBC' : c ? '#7A5BC7' : C.slate}" text-anchor="${anchor}" direction="rtl">${esc(d || c ? t.slice(1) : t)}</text>`;
   }
   function prep(roots) {
     const cp = n0 => {
@@ -61,9 +63,9 @@
       const lone = (n.groups || []).filter(g => g.label && /^(✍\s*)?زوجته/.test(g.label) && !(g.kids || []).length);
       if (lone.length) n = Object.assign({}, n, { groups: n.groups.filter(g => lone.indexOf(g) < 0), notes: (n.notes || []).concat(lone.map(g => g.label)) });
       const f = n.g === 'f', hide = HIDE_F && f;
-      const notes = hide ? [] : (SHOW.dead === 'on' && isDead(n) ? [DEAD + (f ? 'متوفية' : 'متوفي')] : []).concat((n.notes || []).filter(t => !(HIDE_F && womanLine(t)) && lineOk(t)), lifeLine(n) ? [lifeLine(n)] : []);
+      const notes = hide ? [] : (n.chg ? [CHG + (n.chg === 'add' ? (n.chBy ? 'أضافه ' + n.chBy : 'إضافة جديدة') : (n.chBy ? 'عدّله ' + n.chBy : 'معدّل'))] : []).concat(SHOW.dead === 'on' && isDead(n) ? [DEAD + (f ? 'متوفية' : 'متوفي')] : []).concat((n.notes || []).filter(t => !(HIDE_F && womanLine(t)) && lineOk(t)), lifeLine(n) ? [lifeLine(n)] : []);
       return { i: n.i, name: hide ? '' : String(n.name || ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),
-        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, sgNew: !!n.sgNew, sgEd: !!n.sgEd, sgDel: !!n.sgDel, me: !!n.me, vf: !!n.vf, hidden: hide,
+        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, chg: hide ? null : n.chg || null, sgNew: !!n.sgNew, sgEd: !!n.sgEd, sgDel: !!n.sgDel, me: !!n.me, vf: !!n.vf, hidden: hide,
         groups: (n.groups || []).map(g => ({ label: g.label && labelOk(g.label) ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : (/^✍/.test(g.label) ? '✍' : '') + (/زوجته/.test(g.label) ? 'زوجته' : 'امهم')) : g.label) : null, kids: (function (ks) { return byAge(ks, ks.map(cp)); })((g.kids || []).filter(k => !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length)))) })) };
     };
     return (roots || []).map(cp);
@@ -249,7 +251,7 @@
       const lines = (n.top || []).length + 1 + n.nl.length;
       let ty = cy - (lines * BASE.note * 1.3 + (BASE.name - BASE.note)) / 2 + BASE.name * 0.95;
       (n.top || []).forEach(t => { out.push(`<text x="${tx}" y="${ty - BASE.name * 0.25}" font-size="${BASE.note}" fill="${C.soft}" text-anchor="start" direction="rtl">${esc(t)}</text>`); ty += BASE.note * 1.3; });
-      if (n.unc) { const w = tw(n.name, BASE.name, 600); out.push(`<rect x="${tx - w - 2}" y="${ty - BASE.name * 0.95}" width="${w + 4}" height="${BASE.name * 1.3}" rx="2.5" fill="${C.unc}"/>`); }
+      if (n.unc || n.chg) { const w = tw(n.name, BASE.name, 600); out.push(`<rect x="${tx - w - 2}" y="${ty - BASE.name * 0.95}" width="${w + 4}" height="${BASE.name * 1.3}" rx="2.5" fill="${n.unc ? C.unc : '#ECE5FB'}"/>`); }
       out.push(`<text x="${tx}" y="${ty}" font-size="${BASE.name}" font-weight="600" fill="${n.hw ? C.gold : C.navy}" text-anchor="start" direction="rtl">${esc(n.name)}</text>`);
       ty += BASE.name * 0.2;
       n.nl.forEach(t => { ty += BASE.note * 1.3; out.push(noteSVG(t, tx, ty, 'start')); });
@@ -265,7 +267,7 @@
     out.push(`<text x="${n.x}" y="${cy + BASE.r * 0.36}" font-size="${BASE.r * 0.95}" font-weight="700" fill="${C.navy}" text-anchor="middle">${esc(initial(n.name))}</text>`);
     if (n.vf) out.push(badge(n.x + BASE.r * 0.8, cy - BASE.r * 0.8));
     let ty = cy + BASE.r + 3 + BASE.name * 0.95;
-    if (n.unc) { const w = tw(n.name, BASE.name, 600); out.push(`<rect x="${n.x - w / 2 - 2}" y="${ty - BASE.name * 0.95}" width="${w + 4}" height="${BASE.name * 1.3}" rx="2.5" fill="${C.unc}"/>`); }
+    if (n.unc || n.chg) { const w = tw(n.name, BASE.name, 600); out.push(`<rect x="${n.x - w / 2 - 2}" y="${ty - BASE.name * 0.95}" width="${w + 4}" height="${BASE.name * 1.3}" rx="2.5" fill="${n.unc ? C.unc : '#ECE5FB'}"/>`); }
     out.push(`<text x="${n.x}" y="${ty}" font-size="${BASE.name}" font-weight="600" fill="${n.hw ? C.gold : C.navy}" text-anchor="middle" direction="rtl">${esc(n.name)}</text>`);
     ty += BASE.name * 0.3;
     n.nl.forEach(t => { ty += BASE.note * 1.3; out.push(noteSVG(t, n.x, ty - BASE.note * 0.2, 'middle')); });

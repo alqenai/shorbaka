@@ -256,15 +256,44 @@
     }
     st.press = (st.press || 0) + 1; st.zoom = null; tidyLabel(); draw();
   }
-  function zoomBy(k) {
-    var cv = $('t-canvas'), cx = cv.scrollLeft + cv.clientWidth / 2, cy = cv.scrollTop + cv.clientHeight / 2, old = st.zoom;
-    st.zoom = Math.max(Math.min(0.25, st.fit || 1), Math.min(3, st.zoom * k));
-    var svg = $('t-svg').querySelector('svg');
+  // zoom to z keeping the point (fx, fy) on the screen (default: the middle) where it is
+  function zoomAt(z, fx, fy) {
+    var cv = $('t-canvas'), svg = $('t-svg').querySelector('svg');
     if (!svg) return;
+    var old = st.zoom, c = cv.getBoundingClientRect();
+    z = Math.max(Math.min(0.25, st.fit || 1), Math.min(3, z));
+    if (Math.abs(z - old) < 1e-4) return;
+    if (fx == null) { fx = c.left + c.width / 2; fy = c.top + c.height / 2; }
+    var r = svg.getBoundingClientRect(), ax = (fx - r.left) / r.width, ay = (fy - r.top) / r.height;
     var w = parseFloat(svg.getAttribute('width')) / old, h = parseFloat(svg.getAttribute('height')) / old;
-    svg.setAttribute('width', Math.round(w * st.zoom)); svg.setAttribute('height', Math.round(h * st.zoom));
-    cv.scrollLeft = cx * st.zoom / old - cv.clientWidth / 2; cv.scrollTop = cy * st.zoom / old - cv.clientHeight / 2;
+    st.zoom = z;
+    svg.setAttribute('width', Math.round(w * z)); svg.setAttribute('height', Math.round(h * z));
+    var r2 = svg.getBoundingClientRect();
+    cv.scrollLeft += (r2.left + ax * r2.width) - fx;
+    cv.scrollTop += (r2.top + ay * r2.height) - fy;
   }
+  function zoomBy(k) { zoomAt(st.zoom * k); }
+  // two fingers on a phone, pinch on a trackpad (ctrl + wheel)
+  (function () {
+    var cv = $('t-canvas'), p0 = null;
+    var two = function (e) { var a = e.touches[0], b = e.touches[1]; return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; };
+    cv.addEventListener('touchstart', function (e) { if (e.touches.length === 2) { p0 = two(e); p0.z = st.zoom; } }, { passive: true });
+    cv.addEventListener('touchmove', function (e) {
+      if (!p0 || e.touches.length !== 2) return;
+      e.preventDefault();
+      var p = two(e);
+      cv.scrollLeft -= p.x - (p0.lx == null ? p0.x : p0.lx); cv.scrollTop -= p.y - (p0.ly == null ? p0.y : p0.ly);  // two-finger drag moves too
+      p0.lx = p.x; p0.ly = p.y;
+      zoomAt(p0.z * p.d / p0.d, p.x, p.y);
+    }, { passive: false });
+    cv.addEventListener('touchend', function (e) { if (e.touches.length < 2) p0 = null; });
+    cv.addEventListener('wheel', function (e) { if (!e.ctrlKey) return; e.preventDefault(); zoomAt(st.zoom * Math.exp(-e.deltaY / 200), e.clientX, e.clientY); }, { passive: false });
+    // Safari on a Mac trackpad
+    var g0 = 1;
+    cv.addEventListener('gesturestart', function (e) { e.preventDefault(); g0 = st.zoom; });
+    cv.addEventListener('gesturechange', function (e) { e.preventDefault(); if (!('ontouchstart' in window)) zoomAt(g0 * e.scale, e.clientX, e.clientY); });  // phones use the touches above
+  })();
+
 
   /* ---------- sheets ---------- */
   function openSheet(build) { var b = $('sheet-body'); b.textContent = ''; build(b); $('sheet').hidden = false; $('dim').hidden = false; $('sheet').scrollTop = 0; }

@@ -103,7 +103,7 @@
     .trees button { flex: none; border: 0; border-radius: 999px; padding: 7px 14px; font-size: .8rem; background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--slate); white-space: nowrap; }
     .trees button[aria-current=true] { background: #E3F6F4; color: #12786F; box-shadow: inset 0 0 0 1.5px var(--teal); font-weight: 700; }
     .stage { position: relative; margin-top: 12px; border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(14, 42, 71, .06); }
-    .canvas { height: 60vh; overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch;
+    .canvas { height: 60vh; overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
       background-color: #FBFCFD; background-image: radial-gradient(#E3E8EE 1px, transparent 1.2px); background-size: 18px 18px; }
     .canvas #t-svg { display: flex; min-width: 100%; min-height: 100%; width: max-content; height: max-content; padding: 12px; }
     .canvas svg { display: block; margin: auto; }
@@ -271,6 +271,6 @@
   <script src="/book-draw.js?v=9"></script>
   <script src="/book-review.js?v=11"></script>
   <script src="/book-pdf.js?v=2"></script>
-  <script src="/book.js?v=17"></script>
+  <script src="/book.js?v=18"></script>
 </body>
 </html>

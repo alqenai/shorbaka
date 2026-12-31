@@ -213,10 +213,11 @@
   function draw() {
     var t = st.tree, roots = t.roots;
     fitStage();
-    var mk = st.book.admin ? marks() : {}, mine = st.me && st.me.tree === t.id ? st.me.i : null;
-    if (st.focus || mine || Object.keys(mk).length) {
+    var mk = canEdit() ? marks() : {}, mine = st.me && st.me.tree === t.id ? st.me.i : null;
+    var vf = claimed(t);
+    if (st.focus || mine || Object.keys(mk).length || Object.keys(vf).length) {
       roots = JSON.parse(JSON.stringify(roots));
-      OPS.walk(roots, function (n) { if (mk[n.i]) n.fresh = true; if (n.i === mine) n.me = true; });
+      OPS.walk(roots, function (n) { if (mk[n.i]) n.fresh = true; if (n.i === mine) n.me = true; if (vf[n.i]) n.vf = true; });
       var f = st.focus && OPS.find(roots, st.focus); if (f) f.hl = true;
     }
     var cv = $('t-canvas'), fw = cv.clientWidth - 24, fh = cv.clientHeight - 24, box = $('t-svg');
@@ -295,7 +296,7 @@
       (n.notes || []).forEach(function (t) { b.appendChild(el('p', 'sub', t)); });
       var s = el('div', 'stack');
       var add = function (txt, cls, fn) { var x = el('button', 'big ' + cls, txt); x.type = 'button'; x.onclick = fn; s.appendChild(x); };
-      if (st.book.admin && /[؟?]/.test(n.name || '')) add('✓ الاسم صحيح، شيل الأصفر', 'navy', function () {
+      if (canEdit() && /[؟?]/.test(n.name || '')) add('✓ الاسم صحيح، شيل الأصفر', 'navy', function () {
         send({ t: 'ok', i: n.i, of_name: n.name }, '').catch(function () { toast('ما ضبط، جرّب مرة ثانية'); });
       });
       add('✏️ عدّل الاسم، الميلاد، الوفاة', 'line', function () { need(function () { editForm(n); }); });
@@ -308,13 +309,17 @@
       if (st.tree.roots.indexOf(n) >= 0) add(n.g === 'f' ? '＋ ضيف أبوها' : '＋ ضيف أبوه', 'line', function () { need(function () { dadForm(n); }); });
       add('🗑 شيل هالاسم (مضاف غلط)', 'soft', function () { need(function () { removeForm(n); }); });
       add('💬 ملاحظة ثانية', 'soft', function () { need(function () { noteForm(n); }); });
+      if (claimed(st.tree)[n.i]) {
+        b.appendChild(el('p', 'vfis', '✓ مؤكد: صاحب الاسم أكد إن هذا هو'));
+        if (canEdit()) add('👤 منو صاحب الاسم؟', 'line', function () { claimWho(n); });
+      }
       var isMe = st.me && st.me.tree === st.tree.id && st.me.i === n.i;
       if (isMe) b.appendChild(el('p', 'meis', st.me.status === 'yes' ? '📍 هذا أنت' : '⏳ قلت «هذا أنا»، ينتظر موافقة المشرف'));
       else if (!st.me) add('🙋 هذا أنا', 'line', function () { need(function () { if (st.me) { closeSheet(); toast('اخترت اسمك قبل'); } else meForm(n); }); });
       add('🔗 شارك هالشخص', 'sand', function () { share(link(st.tree.id, n.i), n.name); });
       b.appendChild(s);
       if (!signedIn()) b.appendChild(el('p', 'small', 'للتعديل والإضافة لازم تسجل دخول (قوقل أو إيميل)، علشان نعرف منو اقترح.'));
-      else if (!st.book.admin) b.appendChild(el('p', 'small', 'أي تعديل يوصل للمشرفين، ويطلع بالشجرة بعد ما يوافقون عليه.'));
+      else if (!canEdit()) b.appendChild(el('p', 'small', 'أي تعديل يوصل للمشرفين، ويطلع بالشجرة بعد ما يوافقون عليه.'));
     });
   }
 
@@ -354,7 +359,7 @@
     // the account may be an admin: ask again with it
     var keep = st.tree && st.tree.id;
     rpc('book_open', { p_code: st.code }).then(function (bk) {
-      if (bk) { st.book.admin = bk.admin; st.book.owner = bk.owner; $('bar-review').hidden = !bk.admin; if (bk.admin) countWaiting(); }
+      if (bk) { st.book.admin = bk.admin; st.book.owner = bk.owner; st.book.scope = bk.scope; st.book.claims = bk.claims; $('bar-review').hidden = !bk.admin; if (bk.admin) countWaiting(); }
       meChip(); loadMe();
       if (keep) after(); else closeSheet();
     });
@@ -376,8 +381,8 @@
     openSheet(function (b) {
       b.appendChild(el('h2', '', title));
       var f = el('div', 'f'), get = build(f);
-      var note = field(f, st.book.admin ? 'وش السبب؟ (اختياري)' : 'ملاحظة للمشرفين (اختياري)', el('textarea'));
-      var go = el('button', 'big navy', st.book.admin ? 'احفظ' : 'أرسل الاقتراح'), err = el('p', 'err');
+      var note = field(f, canEdit() ? 'وش السبب؟ (اختياري)' : 'ملاحظة للمشرفين (اختياري)', el('textarea'));
+      var go = el('button', 'big navy', canEdit() ? 'احفظ' : 'أرسل الاقتراح'), err = el('p', 'err');
       go.type = 'button'; go.style.marginTop = '14px';
       go.onclick = function () {
         var op;
@@ -529,6 +534,53 @@
     });
   }
 
+  /* ---------- admins at three levels; confirmed names ---------- */
+  // may this account change tree t (default: the open one)? all / its family / that tree
+  function canEdit(t) {
+    t = t || st.tree; var sc = st.book && st.book.scope;
+    if (!sc || !t) return false;
+    return !!sc.all || (sc.fam || []).indexOf(t.fam) >= 0 || (sc.trees || []).indexOf(t.id) >= 0;
+  }
+  function claimed(t) { var m = {}; ((st.book && st.book.claims) || []).forEach(function (c) { if (t && c.tree === t.id) m[c.i] = true; }); return m; }
+  var LEVEL = function (r) { return r.site_admin ? 'مشرف الموقع' : r.scope === 'all' ? 'مشرف على كل العائلة' : r.scope === 'fam' ? 'مشرف على ' + famLabel(r.fam || '') : r.scope === 'tree' ? 'مشرف على شجرة وحدة' : ''; };
+  function claimWho(n) {
+    openSheet(function (b) {
+      b.appendChild(el('h2', '', 'صاحب «' + n.name + '»'));
+      var box = el('div', 'who'); box.textContent = 'لحظة…'; b.appendChild(box);
+      var x = el('button', 'big soft', 'سكّر'); x.type = 'button'; x.style.marginTop = '12px'; x.onclick = closeSheet; b.appendChild(x);
+      rpc('book_claim_who', { p_tree: st.tree.id, p_i: n.i }).then(function (rows) {
+        box.textContent = '';
+        (rows || []).forEach(function (r) {
+          var c = el('div', 'wc');
+          c.appendChild(el('b', '', r.name || '—'));
+          c.appendChild(el('small', 'em', r.email || ''));
+          c.appendChild(el('small', '', (r.status === 'yes' ? '✓ مؤكد' : '⏳ ينتظر') + ' · ' + new Date(r.at).toLocaleDateString('en-GB') + (LEVEL(r) ? ' · ' + LEVEL(r) : '')));
+          if (st.book.owner && r.user && !r.site_admin) {
+            c.appendChild(el('p', 'wl', 'خله مشرف على:'));
+            var g = el('div', 'wg');
+            var grant = function (txt, scope, on) {
+              var btn = el('button', on ? 'on' : '', txt); btn.type = 'button';
+              btn.onclick = function () {
+                btn.disabled = true;
+                (scope ? rpc('book_admin_grant', { p_user: r.user, p_scope: scope, p_tree: st.tree.id }) : rpc('book_admin_remove', { p_id: r.user }))
+                  .then(function () { toast(scope ? 'صار مشرف ✓' : 'انشال الإشراف'); claimWho(n); })
+                  .catch(function () { btn.disabled = false; toast('ما ضبط، جرّب مرة ثانية'); });
+              };
+              g.appendChild(btn);
+            };
+            grant('كل العائلة', 'all', r.scope === 'all');
+            grant(famLabel(st.tree.fam), 'fam', r.scope === 'fam' && r.fam === st.tree.fam);
+            grant('هالشجرة بس', 'tree', r.scope === 'tree' && r.tree === st.tree.id);
+            if (r.scope) grant('شيل الإشراف', null, false);
+            c.appendChild(g);
+          }
+          box.appendChild(c);
+        });
+        if (!(rows || []).length) box.appendChild(el('p', 'sub', 'ما لقينا صاحب الاسم.'));
+      }).catch(function () { box.textContent = 'ما قدرنا نجيبه، جرّب مرة ثانية.'; });
+    });
+  }
+
   /* ---------- «هذا أنا» ---------- */
   function loadMe() {
     if (!signedIn()) { st.me = null; meUI(); return; }
@@ -550,9 +602,9 @@
     }, function (op, note) {
       return rpc('book_suggest', { p_code: st.code, p_tree: st.tree.id, p_op: op, p_note: note || '' }).then(function (r) {
         if (r && r.error) { var e = new Error(r.error); e.say = r.error === 'wait' ? 'أرسلت وايد، جرّب بعد ساعة.' : 'ما ضبط، جرّب مرة ثانية.'; throw e; }
-        return st.book.admin && r && r.ok ? rpc('book_decide', { p_sid: r.ok, p_yes: true }) : null;
+        return canEdit() && r && r.ok ? rpc('book_decide', { p_sid: r.ok, p_yes: true }) : null;
       }).then(function () {
-        closeSheet(); toast(st.book.admin ? 'تم ✓ هذا أنت' : 'وصل للمشرفين ✓'); loadMe(); if (st.book.admin) countWaiting();
+        closeSheet(); toast(canEdit() ? 'تم ✓ هذا أنت' : 'وصل للمشرفين ✓'); loadMe(); if (st.book.admin) countWaiting();
       });
     });
   }
@@ -582,7 +634,7 @@
   function rowsHere() { return (st.rows || []).filter(function (r) { return st.tree && r.tree === st.tree.id; }); }
   function marks() { var m = {}; rowsHere().forEach(function (r) { var o = r.op || {}; var id = o.i || o.of; if (id) m[id] = true; }); return m; }
   function treeSugg() {
-    var box = $('t-sugg'), rows = st.book && st.book.admin ? rowsHere() : [];
+    var box = $('t-sugg'), rows = st.book && canEdit() ? rowsHere() : [];
     box.textContent = ''; box.hidden = !rows.length;
     if (!rows.length) return;
     box.appendChild(el('h3', '', rows.length === 1 ? 'اقتراح واحد على هالشجرة' : rows.length + ' اقتراحات على هالشجرة'));
@@ -624,7 +676,7 @@
   // A suggestion; for admins, the change itself.
   function send(op, note) {
     var t = st.tree;
-    if (st.book.admin && op.t !== 'note') {
+    if (canEdit() && op.t !== 'note') {
       var roots, d = OPS.describe(op);
       return latest(t).then(function () {
         roots = OPS.apply(t.roots, op);

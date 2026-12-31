@@ -35,15 +35,18 @@
   // what the screen shows (the PDF keeps everything): b = birth years, dead = people who passed away
   let SHOW = { b: true, dead: 'pdf' };  // dead: 'pdf' the PDF's lines, 'on' «متوفي» beside the name, 'off' nothing
   const isDead = n => !!(n.x || n.d);
-  // «اعرض»: mothers (pills over the kids, «امه …» lines) and husbands/wives («زوجته …» / «زوجها …» lines)
+  // «اعرض»: mothers (pills over the kids, «امه …» lines), wives («زوجته …») and husbands («زوجها …»), each its own switch
   const momLine = t => /^(✍\s*)?(امه|امها|امهم|أمه|أمها|أمهم|والدت)/.test(String(t).trim());
-  const spLine = t => /^(✍\s*)?(زوج|ازواج|تزوج)/.test(String(t).trim());
-  const lineOk = t => !(SHOW.moms === false && momLine(t)) && !(SHOW.sp === false && spLine(t));
+  const hbLine = t => /^(✍\s*)?(زوجها|ازواجها)/.test(String(t).trim());
+  const wvLine = t => !hbLine(t) && /^(✍\s*)?(زوج|ازواج|تزوج)/.test(String(t).trim());
+  const lineOk = t => !(SHOW.moms === false && momLine(t)) && !(SHOW.wv === false && wvLine(t)) && !(SHOW.hb === false && hbLine(t));
   function labelOk(l) {
     if (/^✍?\s*(ابو|أبو|والد)/.test(l)) return true;
-    return /زوجته/.test(l) ? SHOW.sp !== false : SHOW.moms !== false;
+    return /زوجته/.test(l) ? SHOW.wv !== false : SHOW.moms !== false;
   }
   function setHideF(on) { HIDE_F = !!on; }
+  // the PDF with the screen's «اعرض» choices (null = everything, the way the PDF always was)
+  function setShow(o) { SHOW = Object.assign({ b: true, dead: 'pdf' }, o || {}); }
   const womanLine = t => /^(✍\s*)?(زوج|ازواج|امه|امها|امهم|أمه|أمها|أمهم|والدت)/.test(String(t).trim());
   // «متوفي» goes on its own small, light line under the name (so the drawing keeps its width)
   const DEAD = '\u2063';
@@ -372,7 +375,7 @@
   function screenSVG(roots, level, fit, opt) {
     opt = opt || {};
     const keepF = HIDE_F, keepS = SHOW;
-    HIDE_F = !!opt.hideF; SHOW = { b: opt.births !== false, dead: opt.dead ? 'on' : 'off', dropF: !!opt.dropF, moms: opt.moms !== false, sp: opt.sp !== false };
+    HIDE_F = !!opt.hideF; SHOW = { b: opt.births !== false, dead: opt.dead ? 'on' : 'off', dropF: !!opt.dropF, moms: opt.moms !== false, wv: opt.wv !== false, hb: opt.hb !== false };
     try { return screenSVG0(roots, level, fit); } finally { HIDE_F = keepF; SHOW = keepS; }
   }
   function screenSVG0(roots, level, fit) {
@@ -394,5 +397,5 @@
   }
   function pagesOf(tree, famName) { return treePages(Object.assign({}, tree, { roots: prep(tree.roots) }), famName); }
 
-  window.BOOKDRAW = { setHideF, setOrient, pagesOf, treeSVG, screenSVG, lifeLine, C, PAGE, tw, esc, BASE };
+  window.BOOKDRAW = { setHideF, setShow, setOrient, pagesOf, treeSVG, screenSVG, lifeLine, C, PAGE, tw, esc, BASE };
 })();

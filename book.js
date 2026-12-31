@@ -203,11 +203,11 @@
   /* ---------- «اعرض»: births, women, the dead (kept on this device) ---------- */
   var SHOWKEY = 'shorbaka.book.show2';
   st.show = (function () { try { return Object.assign({ b: false, f: true, dead: false }, JSON.parse(localStorage.getItem(SHOWKEY) || '{}')); } catch (e) { return { b: false, f: true, dead: false }; } })();
-  function viewOpt() { return { hideF: st.hideF || !st.show.f, dropF: !st.show.f, births: st.show.b, dead: st.show.dead }; }
+  function viewOpt() { return { hideF: st.hideF || !st.show.f, dropF: !st.show.f, births: st.show.b, dead: true }; }
   function showOpts() {
     var box = $('t-show'); box.textContent = '';
     box.appendChild(el('span', 'lb', 'اعرض'));
-    [['b', 'المواليد'], ['f', 'النساء'], ['dead', 'المتوفين']].forEach(function (o) {
+    [['b', 'المواليد'], ['f', 'النساء']].forEach(function (o) {
       if (o[0] === 'f' && st.hideF) return;  // a link without the girls' names never shows them
       var b = el('button', '', o[1]); b.type = 'button';
       b.setAttribute('aria-pressed', String(!!st.show[o[0]]));

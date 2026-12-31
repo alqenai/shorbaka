@@ -46,7 +46,7 @@
       const f = n.g === 'f', hide = HIDE_F && f;
       const notes = hide ? [] : (n.notes || []).filter(t => !(HIDE_F && womanLine(t))).concat(lifeLine(n) ? [lifeLine(n)] : []);
       return { i: n.i, name: hide ? '' : String(n.name || '') + (SHOW.dead === 'on' && isDead(n) ? (f ? ' (متوفية)' : ' (متوفي)') : ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),
-        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, me: !!n.me, hidden: hide,
+        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, me: !!n.me, vf: !!n.vf, hidden: hide,
         groups: (n.groups || []).map(g => ({ label: g.label ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : (/^✍/.test(g.label) ? '✍' : '') + (/زوجته/.test(g.label) ? 'زوجته' : 'امهم')) : g.label) : null, kids: (g.kids || []).filter(k => !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length))).map(cp) })) };
     };
     return (roots || []).map(cp);
@@ -191,6 +191,8 @@
     if (n.fresh) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5}" fill="#FFD9D3"/>`;
     return '';
   }
+  // «مؤكد»: someone confirmed «هذا أنا» for this person
+  function badge(x, y) { const r = BASE.r * 0.45; return `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.boy}" stroke="#fff" stroke-width="${r * 0.35}"/><path d="M${x - r * 0.45},${y}l${r * 0.32},${r * 0.34}l${r * 0.6},-${r * 0.68}" fill="none" stroke="#fff" stroke-width="${r * 0.32}" stroke-linecap="round" stroke-linejoin="round"/>`; }
   function nodeInner(n) {
     const col = n.g === 'f' ? C.girl : C.boy, out = [];
     const ringAttr = n.hw ? `stroke-dasharray="2.2 1.8"` : '';
@@ -200,6 +202,7 @@
       out.push(`<rect x="${n.x - n.iw}" y="${n.y}" width="${n.iw}" height="${n.ih}" fill="transparent"/>`);
       out.push(`<circle cx="${cx}" cy="${cy}" r="${BASE.r}" fill="#fff" stroke="${n.hw ? C.gold : col}" stroke-width="${BASE.ring}" ${ringAttr}/>`);
       out.push(`<text x="${cx}" y="${cy + BASE.r * 0.36}" font-size="${BASE.r * 0.95}" font-weight="700" fill="${C.navy}" text-anchor="middle">${esc(initial(n.name))}</text>`);
+      if (n.vf) out.push(badge(cx + BASE.r * 0.8, cy - BASE.r * 0.8));
       const tx = n.x - BASE.r * 2 - 4;
       const lines = (n.top || []).length + 1 + n.nl.length;
       let ty = cy - (lines * BASE.note * 1.3 + (BASE.name - BASE.note)) / 2 + BASE.name * 0.95;
@@ -218,6 +221,7 @@
     out.push(`<rect x="${n.x - n.w / 2}" y="${n.y}" width="${n.w}" height="${n.h}" fill="transparent"/>`);
     out.push(`<circle cx="${n.x}" cy="${cy}" r="${BASE.r}" fill="#fff" stroke="${n.hw ? C.gold : col}" stroke-width="${BASE.ring}" ${ringAttr}/>`);
     out.push(`<text x="${n.x}" y="${cy + BASE.r * 0.36}" font-size="${BASE.r * 0.95}" font-weight="700" fill="${C.navy}" text-anchor="middle">${esc(initial(n.name))}</text>`);
+    if (n.vf) out.push(badge(n.x + BASE.r * 0.8, cy - BASE.r * 0.8));
     let ty = cy + BASE.r + 3 + BASE.name * 0.95;
     if (n.unc) { const w = tw(n.name, BASE.name, 600); out.push(`<rect x="${n.x - w / 2 - 2}" y="${ty - BASE.name * 0.95}" width="${w + 4}" height="${BASE.name * 1.3}" rx="2.5" fill="${C.unc}"/>`); }
     out.push(`<text x="${n.x}" y="${ty}" font-size="${BASE.name}" font-weight="600" fill="${n.hw ? C.gold : C.navy}" text-anchor="middle" direction="rtl">${esc(n.name)}</text>`);

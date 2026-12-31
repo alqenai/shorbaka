@@ -316,6 +316,8 @@
         (rows || []).forEach(function (r) {
           var row = el('div', 'bk-row'), t = el('div');
           t.appendChild(el('div', '', r.name || r.email)); if (r.name) t.appendChild(el('small', '', r.email));
+          var lv = r.scope === 'fam' ? 'على ' + (/^صفحات/.test(r.fam || '') ? '' : 'عائلة ') + (r.fam || '') : r.scope === 'tree' ? 'على شجرة ' + (r.tree_name || '') : 'على كل العائلة';
+          t.appendChild(el('small', '', lv));
           var rm = el('button', 'bk-no', 'شيله'); rm.type = 'button';
           rm.onclick = function () { rm.disabled = true; o.rpc('book_admin_remove', { p_id: r.id }).then(admins).catch(function (e) { rm.disabled = false; fail(e); }); };
           row.appendChild(t); row.appendChild(rm); c.appendChild(row);

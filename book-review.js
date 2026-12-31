@@ -31,6 +31,15 @@
     return o;
   }
 
+  // wives and mothers by name: «امهم X», «زوجته X», «✍ …» all mean X; spelling (أ/ا, ة/ه, ى/ي) doesn't matter
+  function bare(t) { return clean(String(t || '').replace(/^✍\s*/, '').replace(/^(امهم|أمهم|امه|أمه|امها|أمها|زوجته)\s+/, '')); }
+  function key(t) { return clean(t).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652؟?]/g, ''); }
+  function same(a, b) { var x = key(a), y = key(b); return !!x && !!y && (x === y || x.indexOf(y + ' ') === 0 || y.indexOf(x + ' ') === 0); }
+  function wives(n) {
+    return (n.groups || []).filter(function (g) { return g.label; }).map(function (g) { return bare(g.label); })
+      .concat((n.notes || []).filter(function (t) { return /^زوجته\s/.test(t); }).map(bare));
+  }
+
   // A copy of the tree with op done to it; throws when the person it is about isn't there any more.
   function apply(roots, op) {
     var out = JSON.parse(JSON.stringify(roots || []));
@@ -74,9 +83,11 @@
     }
     n.groups = n.groups || [];
     if (op.t === 'wife') {
+      // a short line «زوجته …» under him (no pill: it takes no room); not when she is already there
       var w = clean(op.name, 80);
       if (!w) throw new Error('empty');
-      n.groups.push({ label: 'زوجته ' + w, kids: [] });
+      if (wives(n).some(function (x) { return same(x, w); })) throw new Error('same');
+      n.notes = (n.notes || []).concat(['زوجته ' + w]);
       return out;
     }
     if (op.t === 'kid') {
@@ -86,7 +97,11 @@
       if (k.d) k.x = true;
       var g = null;
       if (clean(op.new_mother)) {
-        g = { label: 'امهم ' + clean(op.new_mother, 80), kids: [] }; n.groups.push(g);
+        var nm = clean(op.new_mother, 80);
+        // she may already be there as a mother pill or a wife line: use her
+        g = n.groups.filter(function (x) { return x.label && same(bare(x.label), nm); })[0] || null;
+        if (!g) { g = { label: 'امهم ' + nm, kids: [] }; n.groups.push(g); }
+        if (n.notes) { n.notes = n.notes.filter(function (t) { return !(/^زوجته\s/.test(t) && same(bare(t), nm)); }); if (!n.notes.length) delete n.notes; }
       } else if (op.mother) {
         g = n.groups.filter(function (x) { return x.label === op.mother; })[0] || null;
         if (!g) { g = { label: op.mother, kids: [] }; n.groups.push(g); }
@@ -122,7 +137,7 @@
     return { title: 'ملاحظة' + (op.of_name ? ' عن «' + op.of_name + '»' : ''), before: [], after: [] };
   }
 
-  root.BOOKOPS = { apply: apply, describe: describe, find: find, walk: walk, nextId: nextId };
+  root.BOOKOPS = { wives: wives, same: same, apply: apply, describe: describe, find: find, walk: walk, nextId: nextId };
 
   /* ---------- the panel ---------- */
   var css = '.bk-rv{color:#0E2A47;font-family:"Readex Pro",system-ui,sans-serif;text-align:start}' +

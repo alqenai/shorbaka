@@ -38,7 +38,11 @@
   function setHideF(on) { HIDE_F = !!on; }
   const womanLine = t => /^(✍\s*)?(زوج|ازواج|امه|امها|امهم|أمه|أمها|أمهم|والدت)/.test(String(t).trim());
   function prep(roots) {
-    const cp = n => {
+    const cp = n0 => {
+      // a wife with no children under her is a line «زوجته …» under him, not a pill (older adds were pills)
+      let n = n0;
+      const lone = (n.groups || []).filter(g => g.label && /^(✍\s*)?زوجته/.test(g.label) && !(g.kids || []).length);
+      if (lone.length) n = Object.assign({}, n, { groups: n.groups.filter(g => lone.indexOf(g) < 0), notes: (n.notes || []).concat(lone.map(g => g.label)) });
       const f = n.g === 'f', hide = HIDE_F && f;
       const notes = hide ? [] : (n.notes || []).filter(t => !(HIDE_F && womanLine(t))).concat(lifeLine(n) ? [lifeLine(n)] : []);
       return { i: n.i, name: hide ? '' : String(n.name || ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),

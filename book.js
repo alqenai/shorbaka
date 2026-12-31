@@ -133,7 +133,7 @@
       pdf.onclick = function () { makePdf(f); };
       row.appendChild(nm); row.appendChild(pdf); box.appendChild(row);
     });
-    $('h-foot').textContent = 'إعادة رسم وتنسيق الشجرة من خلال موقع شرباكة';
+    $('h-foot').textContent = 'التعديلات والإضافات والتنسيق وإعادة الرسم تمت عن طريق موقع شرباكة بموافقة المشرفين';
     search();
   }
   function search() {

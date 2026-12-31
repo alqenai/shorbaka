@@ -219,7 +219,7 @@
       OPS.walk(roots, function (n) { if (mk[n.i]) n.fresh = true; if (n.i === mine) n.me = true; });
       var f = st.focus && OPS.find(roots, st.focus); if (f) f.hl = true;
     }
-    var cv = $('t-canvas'), fw = cv.clientWidth - 24, fh = cv.clientHeight - 76, box = $('t-svg');
+    var cv = $('t-canvas'), fw = cv.clientWidth - 24, fh = cv.clientHeight - 24, box = $('t-svg');
     var pic, fitOf = function (p) { return Math.min(fw / p.w, fh / p.h); };
     if (st.level === 'fit') {  // try every shape, keep the one that shows the whole tree biggest
       ['fit', 2, 1].forEach(function (lv) { var p = D.screenSVG(roots, lv, { w: fw, h: fh }, viewOpt()); if (!pic || fitOf(p) > fitOf(pic) * 1.02) pic = p; });
@@ -244,7 +244,7 @@
   }
   // «ترتيب» as on the site: each press gathers the tree tighter, then back to the start.
   var LEVELS = ['fit', 1, 2, 3, 0];
-  function tidyLabel() { if (st.level === 'fit') st.press = 0; $('t-tidy-t').textContent = st.press ? 'ترتيب ' + (st.press + 1) : 'ترتيب'; }
+  function tidyLabel() { if (st.level === 'fit') st.press = 0; $('t-tidy').title = st.press ? 'ترتيب ' + (st.press + 1) : 'ترتيب'; }
   function tidy() {
     // skip a step that comes out the same as the one shown (a small tree has fewer shapes)
     var cv = $('t-canvas'), fit = { w: cv.clientWidth - 24, h: cv.clientHeight - 24 };
@@ -300,6 +300,9 @@
       });
       add('✏️ عدّل الاسم، الميلاد، الوفاة', 'line', function () { need(function () { editForm(n); }); });
       add('＋ ضيف ولد أو بنت', 'line', function () { need(function () { kidForm(n); }); });
+      var moms = (n.groups || []).filter(function (g) { return g.label; }).map(function (g) { return g.label; });
+      if (moms.length) add('✏️ عدّل أو شيل اسم الأم', 'line', function () { need(function () { momForm(n, moms[0]); }); });
+      else if (w.mother && w.up) add('✏️ عدّل أو شيل اسم أمه', 'line', function () { need(function () { momForm(w.up, (w.up.groups || []).filter(function (g) { return (g.kids || []).indexOf(n) >= 0; })[0].label); }); });
       if (n.g !== 'f') add('＋ ضيف زوجة', 'line', function () { need(function () { wifeForm(n); }); });
       if (st.tree.roots.indexOf(n) >= 0) add(n.g === 'f' ? '＋ ضيف أبوها' : '＋ ضيف أبوه', 'line', function () { need(function () { dadForm(n); }); });
       add('🗑 شيل هالاسم (مضاف غلط)', 'soft', function () { need(function () { removeForm(n); }); });
@@ -429,6 +432,28 @@
         if (sel && sel.value === 'N') op.new_mother = need1(other.value, 'اسم الأم').trim();
         if (sel && sel.value.indexOf('W:') === 0) op.new_mother = sel.value.slice(2);
         return op;
+      };
+    }, send);
+  }
+  function momForm(n, pick) {
+    var labels = (n.groups || []).filter(function (g) { return g.label; }).map(function (g) { return g.label; });
+    formSheet('اسم الأم تحت «' + n.name + '»', function (f) {
+      var sel = null;
+      if (labels.length > 1) {
+        sel = field(f, 'أي وحدة؟', el('select'));
+        labels.forEach(function (l) { var o = el('option', '', l.replace(/^✍\s*/, '')); o.value = l; if (l === pick) o.selected = true; sel.appendChild(o); });
+      }
+      var cur = function () { return sel ? sel.value : pick || labels[0]; };
+      var bareOf = function (l) { return String(l || '').replace(/^✍\s*/, '').replace(/^(امهم|أمهم|امه|امها|زوجته|ابوهم|أبوهم|والدهم)\s+/, ''); };
+      var name = field(f, 'الاسم الصحيح', input(bareOf(cur()), ''));
+      if (sel) sel.onchange = function () { name.value = bareOf(sel.value); };
+      var tog = el('label', 'tog'), x = el('input'); x.type = 'checkbox';
+      tog.appendChild(document.createTextNode('شيل اسم الأم (العيال يبقون)')); tog.appendChild(x); f.appendChild(tog);
+      x.onchange = function () { name.disabled = x.checked; };
+      return function () {
+        var l = cur(), nm = x.checked ? '' : need1(name.value, 'الاسم').trim();
+        if (!x.checked && nm === bareOf(l)) throw new Error('ما غيّرت شي');
+        return { t: 'mom', of: n.i, of_name: n.name, label: l, name: nm };
       };
     }, send);
   }

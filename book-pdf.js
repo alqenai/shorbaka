@@ -95,18 +95,21 @@
       g += '<rect x="' + (P.w - 58 - bw - 24) + '" y="11" width="' + (bw + 34) + '" height="18" fill="#fff"/>' +
         '<g transform="translate(' + (P.w - 76) + ',14)">' + A.light.replace('<svg ', '<svg width="17" height="11" ') + '</g>' +
         '<text x="' + (P.w - 80) + '" y="24" font-size="9.5" font-weight="700" fill="' + C.navy + '" text-anchor="start" direction="rtl">' + esc(bt) + '</text>';
+      // the print date, in the middle of the top border
+      var pd = 'تاريخ الطباعة: ' + printDate(), pw = R.tw(pd, 7.5, 400);
+      g += '<rect x="' + (P.w / 2 - pw / 2 - 8) + '" y="13" width="' + (pw + 16) + '" height="14" fill="#fff"/>' +
+        '<text x="' + P.w / 2 + '" y="23.3" font-size="7.5" fill="' + C.soft + '" text-anchor="middle" direction="rtl">' + pd + '</text>';
       var fw = R.tw(famLine, 9.5, 600);
       g += '<rect x="50" y="11" width="' + (fw + 30) + '" height="18" fill="#fff"/>' +
         '<rect x="56" y="12" width="' + (fw + 18) + '" height="16" rx="8" fill="' + C.pill + '" stroke="' + C.gold + '" stroke-width="0.9"/>' +
         '<text x="' + (65 + fw) + '" y="23.6" font-size="9.5" font-weight="600" fill="' + C.navy + '" text-anchor="start" direction="rtl">' + esc(famLine) + '</text>';
       // the right corner: the source (with the page in the original), then how the book is kept
-      var up = 6, cy = P.h - 47 - up, narrow = P.w < 700, pd = 'تاريخ الطباعة: ' + printDate(), sh = narrow ? 5.5 : 0;  // a narrow page: the date goes under the right lines
+      var up = 6, cy = P.h - 47 - up;
       var c1 = 'المصدر: ', c2 = 'التعديلات والإضافات والتنسيق وإعادة الرسم تمت عن طريق موقع شرباكة بموافقة المشرفين';
       var s1 = src ? ' · ' + (srcShort || src) : '';
       var rw = Math.max(R.tw(c1 + (by || ''), 8.2, 600) + R.tw(s1, 7.5, 400), R.tw(c2, 7.4, 500));
-      if (by || s1) g += '<text x="' + (P.w - 40) + '" y="' + (cy - 3 - sh) + '" font-size="8.2" fill="' + C.soft + '" text-anchor="start" direction="rtl">' + (by ? c1 + '<tspan font-weight="600" fill="' + C.gold + '">' + esc(by) + '</tspan>' : '') + '<tspan font-size="7.5">' + esc(by ? s1 : s1.replace(/^ · /, '')) + '</tspan></text>';
-      g += '<text x="' + (P.w - 40) + '" y="' + (cy + 9.5 - sh) + '" font-size="7.4" font-weight="500" fill="' + C.navy + '" text-anchor="start" direction="rtl">' + c2 + '</text>';
-      if (narrow) g += '<text x="' + (P.w - 40) + '" y="' + (cy + 20.5 - sh) + '" font-size="7.2" fill="' + C.soft + '" text-anchor="start" direction="rtl">' + pd + '</text>';
+      if (by || s1) g += '<text x="' + (P.w - 40) + '" y="' + (cy - 3) + '" font-size="8.2" fill="' + C.soft + '" text-anchor="start" direction="rtl">' + (by ? c1 + '<tspan font-weight="600" fill="' + C.gold + '">' + esc(by) + '</tspan>' : '') + '<tspan font-size="7.5">' + esc(by ? s1 : s1.replace(/^ · /, '')) + '</tspan></text>';
+      g += '<text x="' + (P.w - 40) + '" y="' + (cy + 9.5) + '" font-size="7.4" font-weight="500" fill="' + C.navy + '" text-anchor="start" direction="rtl">' + c2 + '</text>';
       // the left corner: one card with the QR, what it is for, and the mark + site; then the page number
       var L = 40;
       if (url) {
@@ -123,10 +126,6 @@
         g += '<g transform="translate(' + (L + 26) + ',' + (cy - 6.5) + ')">' + A.light.replace('<svg ', '<svg width="20" height="13" ') + '</g>';
       }
       g += '<text x="' + L + '" y="' + (cy + 3) + '" font-size="9" font-weight="600" fill="' + C.navy + '" text-anchor="start" direction="ltr">' + no + '</text>';
-      // the print date, beside the page number
-      var dig = String(no).length * 5.4;
-      if (!narrow) g += '<line x1="' + (L + dig + 7) + '" y1="' + (cy - 5) + '" x2="' + (L + dig + 7) + '" y2="' + (cy + 5) + '" stroke="' + C.frame + '" stroke-width="1"/>' +
-        '<text x="' + (L + dig + 14 + R.tw(pd, 7.5, 400)) + '" y="' + (cy + 2.6) + '" font-size="7.5" fill="' + C.soft + '" text-anchor="start" direction="rtl">' + pd + '</text>';
       return g;
     }
 

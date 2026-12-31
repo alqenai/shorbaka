@@ -1589,6 +1589,25 @@
           root.ACCOUNT.ready.then(function () { dashCheck(root.ACCOUNT.user()); });
         }
       }
+      // A private family book this account can open (/q/#code): its own line in the menu.
+      var acctBook = $('acct-book');
+      if (acctBook) {
+        var bookCheck = function (u) {
+          acctBook.hidden = true;
+          var a = accounts();
+          if (u && a && a.bookLink) a.bookLink().then(function (b) {
+            var now = a.user();
+            if (!b || !b.code || !now || now.id !== u.id) return;
+            acctBook.href = '/q/#' + b.code;
+            if (b.title) $('acct-book-t').textContent = b.title;
+            acctBook.hidden = false;
+          });
+        };
+        if (root.ACCOUNT) {
+          root.ACCOUNT.onChange(bookCheck);
+          root.ACCOUNT.ready.then(function () { bookCheck(root.ACCOUNT.user()); });
+        }
+      }
       ui.acctOut.addEventListener('click', function () {
         var a = accounts();
         closeMenu();

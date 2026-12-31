@@ -219,8 +219,11 @@
     fitStage();
     var mk = canEdit() ? marks() : {}, mine = st.me && st.me.tree === t.id ? st.me.i : null;
     var vf = claimed(t);
+    st.sgMap = {};
+    var pend = canEdit() ? rowsHere().filter(function (r) { return r.op && ['note', 'me', 'mod'].indexOf(r.op.t) < 0; }) : [];
+    if (pend.length) { roots = withSugg(roots, pend); mk = {}; }
     if (st.focus || mine || Object.keys(mk).length || Object.keys(vf).length) {
-      roots = JSON.parse(JSON.stringify(roots));
+      if (!pend.length) roots = JSON.parse(JSON.stringify(roots));
       OPS.walk(roots, function (n) { if (mk[n.i]) n.fresh = true; if (n.i === mine) n.me = true; if (vf[n.i]) n.vf = true; });
       var f = st.focus && OPS.find(roots, st.focus); if (f) f.hl = true;
     }
@@ -234,7 +237,7 @@
     box.innerHTML = pic.svg;
     var svg = box.querySelector('svg');
     svg.setAttribute('width', Math.round(pic.w * st.zoom)); svg.setAttribute('height', Math.round(pic.h * st.zoom));
-    svg.onclick = function (e) { var g = e.target.closest && e.target.closest('.nd'); if (g) openPerson(g.getAttribute('data-i')); };
+    svg.onclick = function (e) { var g = e.target.closest && e.target.closest('.nd'); if (!g) return; var i = g.getAttribute('data-i'); if (st.sgMap[i]) openSugg(st.sgMap[i]); else openPerson(i); };
     if (st.focus) {
       var g = svg.querySelector('.nd[data-i="' + st.focus + '"]');
       if (g) setTimeout(function () {
@@ -691,12 +694,65 @@
   /* ---------- suggestions on the tree itself (admins) ---------- */
   function rowsHere() { return (st.rows || []).filter(function (r) { return st.tree && r.tree === st.tree.id; }); }
   function marks() { var m = {}; rowsHere().forEach(function (r) { var o = r.op || {}; var id = o.i || o.of; if (id) m[id] = true; }); return m; }
+  // The tree with every waiting suggestion drawn in its place (admins): new people with a blinking
+  // dashed ring, changed people with a dotted ring and what they were, people to take out faded.
+  // A tap on any of them opens that suggestion.
+  function withSugg(roots, rows) {
+    var cur = JSON.parse(JSON.stringify(roots)), was = {};
+    OPS.walk(roots, function (n) { was[n.i] = n; });
+    rows.forEach(function (r) {
+      var op = r.op, before = {};
+      OPS.walk(cur, function (n) { before[n.i] = true; });
+      if (op.t === 'remove') {
+        var x = OPS.find(cur, op.i); if (!x) return;
+        OPS.walk([x], function (n) { n.sgDel = true; }); x.sgRow = r.id; st.sgMap[x.i] = r; return;
+      }
+      try { cur = OPS.apply(cur, op); } catch (e) { return; }
+      OPS.walk(cur, function (n) {
+        if (!before[n.i]) { n.sgNew = true; st.sgMap[n.i] = r; }
+      });
+      var id = op.t === 'edit' || op.t === 'ok' ? op.i : op.t === 'dad' || op.t === 'kid' ? null : op.t === 'kidmom' ? op.i : op.of;  // adding a child doesn't change the parent
+      var y = id && OPS.find(cur, id);
+      if (y && !y.sgNew) {
+        y.sgEd = true; st.sgMap[y.i] = r;
+        var o = was[y.i];
+        if (op.t === 'edit' && o && o.name !== y.name) y.notes = ['كان: ' + o.name].concat(y.notes || []);
+      }
+    });
+    return cur;
+  }
+  function openSugg(r) {
+    openSheet(function (b) {
+      b.appendChild(el('h2', '', 'اقتراح'));
+      var box = el('div', 'sugg tsugg'); b.appendChild(box);
+      sugCard(r, box, true);
+    });
+  }
   function treeSugg() {
     var box = $('t-sugg'), rows = st.book && canEdit() ? rowsHere() : [];
     box.textContent = ''; box.hidden = !rows.length;
     if (!rows.length) return;
     box.appendChild(el('h3', '', rows.length === 1 ? 'اقتراح واحد على هالشجرة' : rows.length + ' اقتراحات على هالشجرة'));
-    rows.forEach(function (r) {
+    // the ones that change the drawing are on the tree itself; only the rest are cards here
+    var onTree = function (r) { return r.op && ['note', 'me', 'mod'].indexOf(r.op.t) < 0; };
+    var drawn = rows.filter(onTree);
+    if (drawn.length) {
+      var lg = el('div', 'sglegend');
+      [['new', 'جديد'], ['ed', 'تعديل'], ['del', 'حذف']].forEach(function (k) {
+        if (!drawn.some(function (r) { return k[0] === 'del' ? r.op.t === 'remove' : k[0] === 'new' ? r.op.t === 'kid' || r.op.t === 'dad' : r.op.t !== 'remove' && r.op.t !== 'kid' && r.op.t !== 'dad'; })) return;
+        var x = el('span', 'k-' + k[0]); x.appendChild(el('i')); x.appendChild(document.createTextNode(k[1])); lg.appendChild(x);
+      });
+      box.appendChild(el('p', 'sghint', 'مكانها على الرسم تحت. اضغط على أي اسم عليه نقاط علشان توافق أو ترفض.'));
+      box.appendChild(lg);
+      var more = el('button', 'sgmore', 'اعرضها كقائمة'); more.type = 'button';
+      var list = el('div'); list.hidden = true;
+      more.onclick = function () { list.hidden = !list.hidden; more.textContent = list.hidden ? 'اعرضها كقائمة' : 'خبّ القائمة'; };
+      drawn.forEach(function (r) { sugCard(r, list); });
+      box.appendChild(more); box.appendChild(list);
+    }
+    rows.filter(function (r) { return !onTree(r); }).forEach(function (r) { sugCard(r, box); });
+  }
+  function sugCard(r, box, inSheet) {
       var d = OPS.describe(r.op || {}), c = el('div', 'sg');
       c.appendChild(el('b', '', d.title));
       c.appendChild(el('small', '', 'من ' + (r.from || r.email || '')));
@@ -719,17 +775,17 @@
           roots = OPS.apply(t.roots, r.op);
           return rpc('book_save', { p_tree: t.id, p_roots: roots, p_what: d.title + ' (اقتراح ' + (r.from || '') + ')', p_sid: r.id }).then(function () { t.roots = roots; });
         });
-        job.then(function () { toast(r.op.t === 'mod' ? 'صار مشرف ✓' : r.op.t === 'note' || r.op.t === 'me' ? 'تم ✓' : 'انضاف للشجرة ✓'); countWaiting(); })
+        job.then(function () { if (inSheet) closeSheet(); toast(r.op.t === 'mod' ? 'صار مشرف ✓' : r.op.t === 'note' || r.op.t === 'me' ? 'تم ✓' : 'انضاف للشجرة ✓'); countWaiting(); })
           .catch(function (e) { yes.disabled = no.disabled = false; err.textContent = e && e.message === 'missing' ? 'الشخص اللي يتكلم عنه ما عاد موجود بالشجرة. ارفضه أو عدّل بنفسك.' : 'ما ضبط، جرّب مرة ثانية.'; });
       };
       no.onclick = function () {
         yes.disabled = no.disabled = true;
-        rpc('book_decide', { p_sid: r.id, p_yes: false }).then(function () { toast('انرفض'); countWaiting(); }).catch(function () { yes.disabled = no.disabled = false; err.textContent = 'ما ضبط، جرّب مرة ثانية.'; });
+        rpc('book_decide', { p_sid: r.id, p_yes: false }).then(function () { if (inSheet) closeSheet(); toast('انرفض'); countWaiting(); }).catch(function () { yes.disabled = no.disabled = false; err.textContent = 'ما ضبط، جرّب مرة ثانية.'; });
       };
       if (r.op && r.op.t === 'mod' && !st.book.owner) yes.hidden = true;
+      if (inSheet) where_.hidden = true;
       act.appendChild(yes); act.appendChild(no); act.appendChild(where_);
       c.appendChild(act); c.appendChild(err); box.appendChild(c);
-    });
   }
 
   // A suggestion; for admins, the change itself.

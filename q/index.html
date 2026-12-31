@@ -194,6 +194,19 @@
     .review { margin-top: 6px; }
     .foot { text-align: center; font-size: .76rem; color: var(--soft); margin-top: 26px; line-height: 1.8; }
     .foot a { color: var(--slate); }
+    #t-svg .nd.sg-new .sg-ring, #t-svg .nd.sg-ed .sg-ring { animation: sg-blink 1.1s ease-in-out infinite; }
+    #t-svg .nd.sg-del { opacity: .45; }
+    @keyframes sg-blink { 50% { stroke-opacity: .2; fill-opacity: .35; } }
+    @media (prefers-reduced-motion: reduce) { #t-svg .nd .sg-ring { animation: none; } }
+    .tsugg { background: none; box-shadow: none; padding: 0; margin: 0; }
+    .sugg .sghint { font-size: .8rem; color: var(--slate); line-height: 1.7; }
+    .sglegend { display: flex; gap: 14px; margin-top: 8px; font-size: .78rem; color: var(--slate); }
+    .sglegend span { display: inline-flex; align-items: center; gap: 6px; }
+    .sglegend i { width: 16px; height: 16px; border-radius: 50%; background: #FFF1DC; border: 2px dotted #E8912D; position: relative; }
+    .sglegend i::after { position: absolute; top: -6px; left: -6px; width: 11px; height: 11px; border-radius: 50%; background: #E8912D; color: #fff; font: 700 9px/11px sans-serif; text-align: center; font-style: normal; }
+    .sglegend .k-new i::after { content: '+'; } .sglegend .k-ed i::after { content: '✎'; } .sglegend .k-del i::after { content: '−'; }
+        .sglegend .k-del i { background: none; }
+    .sugg .sgmore { margin-top: 10px; background: #fff; border: 0; box-shadow: 0 0 0 1px #F3E1DD; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .78rem; color: #B6483E; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -272,9 +285,9 @@
 
   <script src="/vendor/qrcode-generator-2.0.4.js"></script>
   <script src="/account.js?v=15"></script>
-  <script src="/book-draw.js?v=13"></script>
+  <script src="/book-draw.js?v=15"></script>
   <script src="/book-review.js?v=12"></script>
   <script src="/book-pdf.js?v=7"></script>
-  <script src="/book.js?v=22"></script>
+  <script src="/book.js?v=24"></script>
 </body>
 </html>

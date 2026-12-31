@@ -46,7 +46,7 @@
       const f = n.g === 'f', hide = HIDE_F && f;
       const notes = hide ? [] : (n.notes || []).filter(t => !(HIDE_F && womanLine(t))).concat(lifeLine(n) ? [lifeLine(n)] : []);
       return { i: n.i, name: hide ? '' : String(n.name || '') + (SHOW.dead === 'on' && isDead(n) ? (f ? ' (متوفية)' : ' (متوفي)') : ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),
-        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, me: !!n.me, vf: !!n.vf, hidden: hide,
+        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, sgNew: !!n.sgNew, sgEd: !!n.sgEd, sgDel: !!n.sgDel, me: !!n.me, vf: !!n.vf, hidden: hide,
         groups: (n.groups || []).map(g => ({ label: g.label ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : (/^✍/.test(g.label) ? '✍' : '') + (/زوجته/.test(g.label) ? 'زوجته' : 'امهم')) : g.label) : null, kids: (function (ks) { return byAge(ks, ks.map(cp)); })((g.kids || []).filter(k => !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length)))) })) };
     };
     return (roots || []).map(cp);
@@ -203,13 +203,19 @@
     const sx = x2 > x1 ? 1 : -1;
     return `M${x1},${y1}L${x1},${ym - r}Q${x1},${ym} ${x1 + sx * r},${ym}L${x2 - sx * r},${ym}Q${x2},${ym} ${x2},${ym + r}L${x2},${y2}`;
   }
-  function nodeSVG(n) { return n.hidden ? '<g>' + nodeInner(n) + '</g>' : `<g class="nd" data-i="${esc(n.i || '')}">` + nodeInner(n) + '</g>'; }
+  function nodeSVG(n) { return n.hidden ? '<g>' + nodeInner(n) + '</g>' : `<g class="nd${n.sgNew ? ' sg-new' : n.sgEd ? ' sg-ed' : n.sgDel ? ' sg-del' : ''}" data-i="${esc(n.i || '')}">` + nodeInner(n) + '</g>'; }
   function halo(cx, cy, n) {
+    // suggestions waiting on the tree (screen only): the look of the site's own suggestion rings
+    if (n.sgNew) return `<circle class="sg-ring" cx="${cx}" cy="${cy}" r="${BASE.r + 6.5}" fill="#FFF1DC" stroke="#E8912D" stroke-width="2" stroke-dasharray="0.1 3.6" stroke-linecap="round"/>` + sgTag(cx + BASE.r * 0.95, cy - BASE.r * 0.95, '+');
+    if (n.sgEd) return `<circle class="sg-ring" cx="${cx}" cy="${cy}" r="${BASE.r + 6.5}" fill="#FFF1DC" stroke="#E8912D" stroke-width="2" stroke-dasharray="0.1 3.6" stroke-linecap="round"/>` + sgTag(cx + BASE.r * 0.95, cy - BASE.r * 0.95, '✎');
+    if (n.sgDel) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 6.5}" fill="none" stroke="#E8912D" stroke-width="2" stroke-dasharray="0.1 3.6" stroke-linecap="round"/>` + sgTag(cx + BASE.r * 0.95, cy - BASE.r * 0.95, '−');
     if (n.hl) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5}" fill="${C.unc}" opacity="0.9"/>`;
     if (n.me) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5.5}" fill="#F6E3B4" stroke="${C.gold}" stroke-width="1.2"/>`;
     if (n.fresh) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5}" fill="#FFD9D3"/>`;
     return '';
   }
+  // the small orange tag on a suggestion: + new, ✎ changed, − to take out
+  function sgTag(x, y, t) { const r = BASE.r * 0.5; return `<g transform="translate(${x + r * 0.5},${y - r * 0.5})"><circle r="${r}" fill="#E8912D" stroke="#fff" stroke-width="${r * 0.3}"/><text y="${r * 0.42}" font-size="${r * 1.35}" font-weight="700" fill="#fff" text-anchor="middle">${t}</text></g>`; }
   // «مؤكد»: someone confirmed «هذا أنا» for this person
   function badge(x, y) { const r = BASE.r * 0.45; return `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.boy}" stroke="#fff" stroke-width="${r * 0.35}"/><path d="M${x - r * 0.45},${y}l${r * 0.32},${r * 0.34}l${r * 0.6},-${r * 0.68}" fill="none" stroke="#fff" stroke-width="${r * 0.32}" stroke-linecap="round" stroke-linejoin="round"/>`; }
   function nodeInner(n) {

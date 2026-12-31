@@ -179,6 +179,7 @@
   function showTree(t, focus) {
     view('v-tree');
     st.tree = t; st.focus = focus || null;
+    chgLoad(t);
     var fam = st.fams.filter(function (f) { return f.name === t.fam; })[0];
     $('t-fam').textContent = famLabel(t.fam);
     var row = $('t-trees'); row.textContent = '';
@@ -257,9 +258,11 @@
     st.sgMap = {};
     var pend = canEdit() ? rowsHere().filter(function (r) { return r.op && ['note', 'me', 'mod'].indexOf(r.op.t) < 0; }) : [];
     if (pend.length) { roots = withSugg(roots, pend); mk = {}; }
-    if (st.focus || mine || Object.keys(mk).length || Object.keys(vf).length) {
+    var ch = canEdit() && st.chg && st.chg[t.id] ? st.chg[t.id].m : {};
+    $('lg-chg').hidden = !Object.keys(ch).length;
+    if (st.focus || mine || Object.keys(mk).length || Object.keys(vf).length || Object.keys(ch).length) {
       if (!pend.length) roots = JSON.parse(JSON.stringify(roots));
-      OPS.walk(roots, function (n) { if (mk[n.i]) n.fresh = true; if (n.i === mine) n.me = true; if (vf[n.i]) n.vf = true; });
+      OPS.walk(roots, function (n) { if (mk[n.i]) n.fresh = true; if (n.i === mine) n.me = true; if (vf[n.i]) n.vf = true; if (ch[n.i]) { n.chg = ch[n.i].t; n.chBy = ch[n.i].by; } });
       var f = st.focus && OPS.find(roots, st.focus); if (f) f.hl = true;
     }
     var cv = $('t-canvas'), fw = cv.clientWidth - 24, fh = cv.clientHeight - 24, box = $('t-svg');
@@ -777,6 +780,31 @@
 
   /* ---------- suggestions on the tree itself (admins) ---------- */
   function rowsHere() { return (st.rows || []).filter(function (r) { return st.tree && r.tree === st.tree.id; }); }
+  // What changed since the original file, and by whom (admins only): the tree's saved history, oldest
+  // first, compared step by step. A person who isn't in the first state was added; one whose name or lines
+  // differ from it was changed; the last step that touched them names who did it.
+  function chgLoad(t) {
+    st.chg = st.chg || {};
+    if (st.chg[t.id] || !canEdit(t)) return;
+    st.chg[t.id] = { m: {} };
+    rpc('book_tree_log', { p_tree: t.id }).then(function (log) {
+      if (!log || !log.length) return;
+      var fp = function (n) { return JSON.stringify([n.name || '', n.g || '', n.notes || [], n.b || '', n.d || '', !!n.x]); };
+      var map = function (roots) { var o = {}; OPS.walk(roots || [], function (n) { o[n.i] = fp(n); }); return o; };
+      var states = log.map(function (h) { return map(h.before); }).concat([map(t.roots)]), first = states[0], m = {};
+      for (var k = 0; k < log.length; k++) {
+        var a = states[k], b = states[k + 1];
+        Object.keys(b).forEach(function (id) { if (a[id] !== b[id]) m[id] = log[k].by || ''; });
+      }
+      var now = states[states.length - 1], out = {};
+      Object.keys(now).forEach(function (id) {
+        if (!(id in first)) out[id] = { t: 'add', by: m[id] || '' };
+        else if (first[id] !== now[id]) out[id] = { t: 'ed', by: m[id] || '' };
+      });
+      st.chg[t.id] = { m: out };
+      if (st.tree === t) draw();
+    }).catch(function () {});
+  }
   function marks() { var m = {}; rowsHere().forEach(function (r) { var o = r.op || {}; var id = o.i || o.of; if (id) m[id] = true; }); return m; }
   // The tree with every waiting suggestion drawn in its place (admins): new people with a blinking
   // dashed ring, changed people with a dotted ring and what they were, people to take out faded.

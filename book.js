@@ -760,38 +760,49 @@
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast('انسخ الرابط ✓'); }, function () { root.prompt('انسخ الرابط', url); });
   }
   // First the page's direction: «بالعرض», «بالطول», or each page the way it fits best.
-  function makePdf(fam) {
+  // From a tree's page it asks first: this tree only, or the whole family.
+  function makePdf(fam, tree) {
     openSheet(function (b) {
       b.appendChild(el('h2', '', 'PDF ' + famLabel(fam.name)));
       b.appendChild(el('p', 'sub', 'كل صفحة فيها QR يفتح الشجرة نفسها بالموقع.'));
-      var f = el('div', 'f'), tog = el('label', 'tog'), hx = el('input');
+      var f = el('div', 'f'), only = !!tree;
+      if (tree && fam.trees.length > 1) {
+        var seg = el('div', 'seg');
+        [[true, 'هالشجرة بس'], [false, famLabel(fam.name) + ' كلها']].forEach(function (o) {
+          var x = el('button', '', o[1]); x.type = 'button'; x.setAttribute('aria-pressed', String(o[0] === only));
+          x.onclick = function () { only = o[0]; seg.querySelectorAll('button').forEach(function (y) { y.setAttribute('aria-pressed', String(y === x)); }); };
+          seg.appendChild(x);
+        });
+        field(f, 'شنو تبي بالملف؟', seg);
+      }
+      var tog = el('label', 'tog'), hx = el('input');
       hx.type = 'checkbox'; hx.checked = !!st.hideF; hx.disabled = !!st.hideF;
       tog.appendChild(document.createTextNode('أخفي أسامي البنات')); tog.appendChild(hx); f.appendChild(tog); b.appendChild(f);
       var s = el('div', 'stack');
       [['', 'تلقائي (كل صفحة على راحتها)'], ['land', 'بالعرض'], ['port', 'بالطول']].forEach(function (o, i) {
         var x = el('button', 'big ' + (i ? 'line' : 'navy'), o[1]); x.type = 'button';
-        x.onclick = function () { buildPdf(fam, o[0] || null, hx.checked); };
+        x.onclick = function () { buildPdf(fam, o[0] || null, hx.checked, only ? tree : null); };
         s.appendChild(x);
       });
       b.appendChild(s);
     });
   }
-  function buildPdf(fam, orient, hideF) {
-    var bar = el('i');
+  function buildPdf(fam, orient, hideF, one) {
+    var bar = el('i'), what = one ? famLabel(fam.name) + ' - ' + treeTitle(one) : famLabel(fam.name);
     openSheet(function (b) {
       b.appendChild(el('h2', '', 'PDF ' + famLabel(fam.name)));
       b.appendChild(el('p', 'sub', 'قاعد يرسم الصفحات… كل صفحة فيها QR يفتح الشجرة نفسها.'));
       var p = el('div', 'prog'); p.appendChild(bar); b.appendChild(p);
     });
-    root.BOOKPDF.make(st.book, fam.trees, {
+    root.BOOKPDF.make(st.book, one ? [one] : fam.trees, {
       url: function (t) { return link(t.id, null, hideF); }, orient: orient, hideF: hideF,
       progress: function (d, all) { bar.style.width = Math.round(d / all * 100) + '%'; }
     }).then(function (blob) {
-      var name = (st.book.meta && st.book.meta.title ? st.book.meta.title + ' - ' : '') + famLabel(fam.name) + '.pdf';
+      var name = (st.book.meta && st.book.meta.title ? st.book.meta.title + ' - ' : '') + what + '.pdf';
       var url = URL.createObjectURL(blob);
       openSheet(function (b) {
         b.appendChild(el('h2', '', 'جاهز'));
-        b.appendChild(el('p', 'sub', famLabel(fam.name) + ' · PDF'));
+        b.appendChild(el('p', 'sub', what + ' · PDF'));
         var s = el('div', 'stack');
         var dl = el('a', 'big navy', 'حمّل ملف PDF'); dl.href = url; dl.download = name; s.appendChild(dl);
         if (navigator.canShare && root.File) {
@@ -847,7 +858,7 @@
       b.appendChild(s);
     });
   };
-  $('t-pdf').onclick = function () { makePdf(st.fams.filter(function (f) { return f.name === st.tree.fam; })[0]); };
+  $('t-pdf').onclick = function () { makePdf(st.fams.filter(function (f) { return f.name === st.tree.fam; })[0], st.tree); };
   $('t-tidy').onclick = tidy;
   $('z-in').onclick = function () { zoomBy(1.25); };
   $('z-out').onclick = function () { zoomBy(0.8); };

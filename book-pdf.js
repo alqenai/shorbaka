@@ -81,7 +81,7 @@
     var walkFix = function (n) { if (n.stubText) n.stubText = fix(n.stubText); n.groups.forEach(function (g) { g.kids.forEach(walkFix); }); };
     pages.forEach(function (p) { p.roots.forEach(walkFix); });
 
-    function frame(P, no, src, url) {
+    function frame(P, no, src, url, srcShort) {
       var g = '<rect x="20" y="20" width="' + (P.w - 40) + '" height="' + (P.h - 40) + '" rx="16" fill="none" stroke="' + C.frame + '" stroke-width="1.2"/>';
       var bt = title, bw = R.tw(bt, 9.5, 700);
       g += '<rect x="' + (P.w - 58 - bw - 24) + '" y="11" width="' + (bw + 34) + '" height="18" fill="#fff"/>' +
@@ -91,34 +91,31 @@
       g += '<rect x="50" y="11" width="' + (fw + 30) + '" height="18" fill="#fff"/>' +
         '<rect x="56" y="12" width="' + (fw + 18) + '" height="16" rx="8" fill="' + C.pill + '" stroke="' + C.gold + '" stroke-width="0.9"/>' +
         '<text x="' + (65 + fw) + '" y="23.6" font-size="9.5" font-weight="600" fill="' + C.navy + '" text-anchor="start" direction="rtl">' + esc(famLine) + '</text>';
-      // the right corner, three lines: who gathered the original, the Shorbaka look, how changes get in
-      var c1 = 'جمع معلومات الملف الأصلي: ', c2 = 'تنسيق موقع شرباكة', c3 = 'الإضافات والتعديلات تتم من خلال مراجعة المشرفين';
+      // the right corner, three lines: the main source, who redrew it, how changes get in
+      var c1 = 'المصدر الرئيسي للمعلومات: ', c2 = 'إعادة الرسم والتنسيق: موقع شرباكة', c3 = 'التعديلات والإضافات تتم عبر shorbaka.com بموافقة المشرفين';
       var rw = Math.max(by ? R.tw(c1, 8, 400) + R.tw(by, 8, 600) : 0, R.tw(c2, 7.5, 600), R.tw(c3, 7.2, 400));
-      var ry = by ? P.h - 55 : P.h - 49;
+      var cy = P.h - 47, ry = by ? cy - 9.5 : cy - 4;
       if (by) g += '<text x="' + (P.w - 40) + '" y="' + ry + '" font-size="8" fill="' + C.soft + '" text-anchor="start" direction="rtl">' + c1 + '<tspan font-weight="600" fill="' + C.gold + '">' + esc(by) + '</tspan></text>';
       g += '<text x="' + (P.w - 40) + '" y="' + (ry + (by ? 11.5 : 0)) + '" font-size="7.5" font-weight="600" fill="' + C.navy + '" text-anchor="start" direction="rtl">' + c2 + '</text>' +
         '<text x="' + (P.w - 40) + '" y="' + (ry + (by ? 22.5 : 11)) + '" font-size="7.2" fill="' + C.soft + '" text-anchor="start" direction="rtl">' + c3 + '</text>';
-      // the left corner: a small card with the QR and «عندك تعديل؟», then the page number and the site
-      var cy = P.h - 45, L = 40, dig = String(no).length * 4.8;
+      // the left corner: one card with the QR, what it is for, and the mark + site; then the page number
+      var L = 40, dig = String(no).length * 4.8;
       if (url) {
-        var q1 = 'عندك تعديل؟', q2 = 'امسح الكود وافتح الشجرة';
-        var tw1 = Math.max(R.tw(q1, 8.5, 700), R.tw(q2, 7.2, 500)), cw = 6 + 36 + 9 + tw1 + 11;
-        g += '<rect x="40" y="' + (P.h - 66) + '" width="' + cw + '" height="42" rx="9" fill="#FAF6EE" stroke="' + C.gold + '" stroke-width="0.8"/>' +
-          '<rect x="43.5" y="' + (P.h - 62.5) + '" width="35" height="35" rx="4" fill="#fff"/>' + qrSvg(url, 44, P.h - 62, 34) +
-          '<text x="' + (40 + cw - 11) + '" y="' + (cy - 2.5) + '" font-size="8.5" font-weight="700" fill="' + C.navy + '" text-anchor="start" direction="rtl">' + q1 + '</text>' +
-          '<text x="' + (40 + cw - 11) + '" y="' + (cy + 9) + '" font-size="7.2" font-weight="500" fill="' + C.gold + '" text-anchor="start" direction="rtl">' + q2 + '</text>';
-        L = 40 + cw + 16;
+        var q1 = 'امسح الكود لزيارة صفحة الشجرة', q2 = 'وللتعديل أو الإضافة', q3 = 'shorbaka.com';
+        var tw1 = Math.max(R.tw(q1, 8, 700), R.tw(q2, 7.2, 500), 18 + 4 + R.tw(q3, 7.8, 600)), cw = 5 + 38 + 9 + tw1 + 10, tx = 40 + cw - 10;
+        g += '<rect x="40" y="' + (P.h - 70) + '" width="' + cw + '" height="46" rx="9" fill="#FAF6EE" stroke="' + C.gold + '" stroke-width="0.8"/>' +
+          '<rect x="44" y="' + (P.h - 66) + '" width="38" height="38" rx="4" fill="#fff"/>' + qrSvg(url, 44.5, P.h - 65.5, 37) +
+          '<text x="' + tx + '" y="' + (P.h - 54) + '" font-size="8" font-weight="700" fill="' + C.navy + '" text-anchor="start" direction="rtl">' + q1 + '</text>' +
+          '<text x="' + tx + '" y="' + (P.h - 43.5) + '" font-size="7.2" font-weight="500" fill="' + C.gold + '" text-anchor="start" direction="rtl">' + q2 + '</text>' +
+          '<text x="' + tx + '" y="' + (P.h - 31) + '" font-size="7.8" font-weight="600" fill="' + C.slate + '" text-anchor="end" direction="ltr">' + q3 + '</text>' +
+          '<g transform="translate(' + (tx - R.tw(q3, 7.8, 600) - 22) + ',' + (P.h - 40) + ')">' + A.light.replace('<svg ', '<svg width="18" height="12" ') + '</g>';
+        L = 40 + cw + 14;
+      } else {
+        g += '<g transform="translate(' + (L + dig + 16) + ',' + (cy - 6.5) + ')">' + A.light.replace('<svg ', '<svg width="20" height="13" ') + '</g>';
       }
-      // page number | mark + «موقع شرباكة · shorbaka.com»; on a narrow page, when the original page line
-      // would not fit between the two corners, only the mark stays
-      var st = 'موقع شرباكة · shorbaka.com', stw = R.tw(st, 8.5, 500);
-      var srcW = src ? R.tw(src, 7.5, 400) : 0, rightStart = P.w - 40 - rw;
-      var full = !src || rightStart - (L + dig + 16 + 25 + stw) >= srcW + 24;
-      g += '<text x="' + L + '" y="' + (cy + 3) + '" font-size="9" font-weight="600" fill="' + C.navy + '" text-anchor="start" direction="ltr">' + no + '</text>' +
-        '<line x1="' + (L + dig + 8) + '" y1="' + (cy - 5) + '" x2="' + (L + dig + 8) + '" y2="' + (cy + 5) + '" stroke="' + C.frame + '" stroke-width="1"/>' +
-        '<g transform="translate(' + (L + dig + 16) + ',' + (cy - 6.5) + ')">' + A.light.replace('<svg ', '<svg width="20" height="13" ') + '</g>' +
-        (full ? '<text x="' + (L + dig + 41 + stw) + '" y="' + (cy + 3) + '" font-size="8.5" fill="' + C.slate + '" text-anchor="start" direction="rtl" font-weight="500">' + st + '</text>' : '');
-      var leftEnd = L + dig + 16 + 20 + (full ? 5 + stw : 0);
+      g += '<text x="' + L + '" y="' + (cy + 3) + '" font-size="9" font-weight="600" fill="' + C.navy + '" text-anchor="start" direction="ltr">' + no + '</text>';
+      var leftEnd = L + dig + (url ? 0 : 36), rightStart = P.w - 40 - rw, srcW = src ? R.tw(src, 7.5, 400) : 0;
+      if (src && srcW + 24 > rightStart - leftEnd && srcShort) { src = srcShort; srcW = R.tw(src, 7.5, 400); }  // a narrow page: without the tree's label
       if (src) g += '<text x="' + ((leftEnd + rightStart) / 2) + '" y="' + (cy + 3) + '" font-size="' + (rightStart - leftEnd >= srcW + 24 ? 7.5 : 6.5) + '" fill="' + C.soft + '" text-anchor="middle" direction="rtl">' + esc(src) + '</text>';
       return g;
     }
@@ -131,7 +128,7 @@
       var head = p.cont ? (p.cont.name ? 'ذرية ' + p.cont.name : 'تكملة') : (p.roots.length === 1 && p.roots[0].name ? p.roots[0].name : famLine);
       var src = t.src ? 'الصفحة ' + t.src + ' في الملف الأصلي' + (t.label ? ' ' + t.label : '') : '';
       var url = opts.url ? opts.url(t) : null;
-      var body = frame(P, p.no, src, url) +
+      var body = frame(P, p.no, src, url, t.src && t.label ? 'الصفحة ' + t.src + ' في الملف الأصلي' : '') +
         '<text x="' + P.w / 2 + '" y="' + (p.cont ? 58 : 64) + '" font-size="17" font-weight="700" fill="' + C.navy + '" text-anchor="middle" direction="rtl">' + esc(head) + '</text>' +
         (p.cont ? '<text x="' + P.w / 2 + '" y="77" font-size="9.5" font-weight="500" fill="' + C.gold + '" text-anchor="middle" direction="rtl">' + esc('تكملة من شجرة ' + (p.roots[0] && opts.hideF && t.roots[0] && t.roots[0].g === 'f' ? famLine : (t.roots[0] ? t.roots[0].name : ''))) + '</text>' : '') + tv.body;
       if (notes.length) {
@@ -139,7 +136,7 @@
         var y = P.h - 74 - hs.reduce(function (a, h) { return a + h; }, 0) + 8.3;
         notes.forEach(function (r, i) { body += para(r.t, P.w - 40, y, P.w - 90, 8.3, r.hw ? C.gold : C.slate, 1.45).svg; y += hs[i]; });
       }
-      out.push({ o: tv.o, body: body, link: url ? { rect: [40, 24, 82, 66], uri: url } : null });  // link: over the QR, in points from the bottom
+      out.push({ o: tv.o, body: body, link: url ? { rect: [44, 28, 82, 66], uri: url } : null });  // link: over the QR, in points from the bottom
     });
     return out;
   }

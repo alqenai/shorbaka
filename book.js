@@ -452,7 +452,7 @@
     [$('h-me'), $('t-me')].forEach(function (b) {
       b.hidden = !st.me;
       if (!st.me) return;
-      b.textContent = st.me.status === 'yes' ? '📍 وين أنا؟' : '⏳ «هذا أنا» ينتظر الموافقة';
+      b.textContent = st.me.status === 'yes' ? '📍 ويني؟' : '⏳ «هذا أنا» ينتظر الموافقة';
       b.onclick = function () { go('#' + base() + '/t/' + st.me.tree + '/' + st.me.i); };
     });
     if (!$('v-tree').hidden && st.tree) draw();

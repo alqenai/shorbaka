@@ -89,6 +89,7 @@
     .head .pos { color: var(--soft); font-size: .78rem; }
     .head h1 { font-size: 1.4rem; line-height: 1.4; margin: 10px 0 2px; }
     .head .src { font-size: .78rem; color: var(--soft); }
+    .head .orig { border: 0; background: var(--sand); color: var(--gold); font: inherit; font-size: .74rem; font-weight: 600; border-radius: 999px; padding: 3px 10px; margin-inline-start: 4px; cursor: pointer; }
     .head .acts { display: flex; gap: 8px; margin-top: 14px; }
     .head .acts button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 13px; padding: 11px 8px; font-weight: 700; font-size: .88rem; }
     .head .acts svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -247,7 +248,7 @@
       <div class="head">
         <div class="top"><span class="fp" id="t-fam"></span><span class="pos" id="t-pos"></span><span class="sp" style="flex:1"></span><button class="mebtn sm" id="t-me" type="button" hidden></button></div>
         <h1 id="t-title"></h1>
-        <p class="src" id="t-src"></p>
+        <p class="src"><span id="t-src"></span> <button class="orig" id="t-orig" type="button" hidden>📄 افتح الصفحة الأصلية</button></p>
         <div class="acts">
           <button class="s" id="t-share" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>شارك الشجرة</button>
           <button class="p" id="t-pdf" type="button"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
@@ -288,6 +289,6 @@
   <script src="/book-draw.js?v=15"></script>
   <script src="/book-review.js?v=12"></script>
   <script src="/book-pdf.js?v=7"></script>
-  <script src="/book.js?v=25"></script>
+  <script src="/book.js?v=26"></script>
 </body>
 </html>

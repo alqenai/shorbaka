@@ -172,6 +172,9 @@
     $('t-title').textContent = treeTitle(t);
     var lab = t.label && /[\u0600-\u06FF]/.test(t.label) ? ' ' + t.label : '';
     $('t-src').textContent = t.src ? 'الصفحة ' + t.src + ' في الملف الأصلي' + lab : '';
+    var meta0 = st.book.meta || {}, pg = parseInt(t.src, 10);
+    $('t-orig').hidden = !(meta0.original && pg > 0);
+    $('t-orig').onclick = function () { origPage(pg); };
     var ix = fam.trees.indexOf(t);
     $('t-pos').textContent = fam.trees.length > 1 ? 'شجرة ' + (ix + 1) + ' من ' + fam.trees.length : '';
     $('t-pos').hidden = fam.trees.length < 2;
@@ -827,6 +830,43 @@
         var x = el('button', 'big soft', 'تمام'); x.type = 'button'; x.style.marginTop = '14px'; x.onclick = closeSheet;
         b.appendChild(ok); b.appendChild(x);
       });
+    });
+  }
+
+  /* ---------- one page of the original file ---------- */
+  // The original PDF is fetched once, and the page is copied into a small PDF of its own (pdf-lib, loaded on first use).
+  function origPage(pg) {
+    var meta = st.book.meta || {}, bar = el('i');
+    openSheet(function (b) {
+      b.appendChild(el('h2', '', 'الصفحة ' + pg + ' من الملف الأصلي'));
+      b.appendChild(el('p', 'sub', 'قاعد يجهزها…'));
+      var p = el('div', 'prog'); p.appendChild(bar); bar.style.width = '15%'; b.appendChild(p);
+    });
+    var lib = root.PDFLib ? Promise.resolve() : new Promise(function (ok, no) { var sc = document.createElement('script'); sc.src = '/vendor/pdf-lib-1.17.1.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+    var buf = st.origBuf ? Promise.resolve(st.origBuf) : fetch(URL_ + '/storage/v1/object/public/book/' + encodeURIComponent(meta.original)).then(function (r) { if (!r.ok) throw new Error('get'); return r.arrayBuffer(); }).then(function (a) { st.origBuf = a; return a; });
+    Promise.all([lib, buf]).then(function (r) {
+      bar.style.width = '70%';
+      var L = root.PDFLib;
+      return L.PDFDocument.load(r[1]).then(function (src) {
+        if (pg > src.getPageCount()) throw new Error('page');
+        return L.PDFDocument.create().then(function (out) {
+          return out.copyPages(src, [pg - 1]).then(function (ps) { out.addPage(ps[0]); out.setTitle((meta.title || '') + ' · ' + pg); return out.save(); });
+        });
+      });
+    }).then(function (bytes) {
+      var name = (meta.title ? meta.title + ' - ' : '') + 'الصفحة ' + pg + '.pdf';
+      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      openSheet(function (b) {
+        b.appendChild(el('h2', '', 'الصفحة ' + pg + ' من الملف الأصلي'));
+        var s = el('div', 'stack');
+        var op = el('a', 'big navy', 'افتح الصفحة'); op.href = url; op.target = '_blank'; op.rel = 'noopener'; s.appendChild(op);
+        var dl = el('a', 'big line', 'حمّلها'); dl.href = url; dl.download = name; s.appendChild(dl);
+        var x = el('button', 'big soft', 'سكّر'); x.type = 'button'; x.onclick = closeSheet; s.appendChild(x);
+        b.appendChild(s);
+      });
+    }).catch(function (e) {
+      if (root.console) console.warn(e);
+      openSheet(function (b) { b.appendChild(el('h2', '', 'ما ضبط')); b.appendChild(el('p', 'sub', 'ما قدرنا نجيب الصفحة. جرّب مرة ثانية.')); });
     });
   }
 

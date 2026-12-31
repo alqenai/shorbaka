@@ -86,6 +86,10 @@
   }
   function route() {
     if (!st.book) return;
+    // the footer (credit, Shorbaka, founder) on every page of the book
+    $('h-foot').textContent = 'التعديلات والإضافات على مصدر الشجرة الرئيسي تمت عن طريق أفراد العائلة بموافقة المشرفين';
+    $('h-founder').textContent = (st.book.meta || {}).founder ? 'مؤسس موقع شرباكة: ' + st.book.meta.founder : '';
+    $('site-foot').hidden = false;
     var h = parseHash();
     if (h.code !== st.code) { load(); return; }
     if (h.hideF !== st.hideF) { st.hideF = h.hideF; }
@@ -112,7 +116,6 @@
     $('h-updated').onclick = function () { makePdf({ name: '', all: true, trees: b.trees }); };
     $('h-title').textContent = meta.title || 'شجرة العائلة';
     $('h-by').textContent = meta.byline ? 'المصدر: ' + meta.byline : '';
-    $('h-founder').textContent = meta.founder ? 'مؤسس موقع شرباكة: ' + meta.founder : '';
     var people = 0;
     b.trees.forEach(function (t) { OPS.walk(t.roots, function (n) { if (!(st.hideF && n.g === 'f')) people++; }); });
     var sx = b.stats || null; $('h-st2').hidden = !sx;
@@ -133,7 +136,6 @@
       pdf.onclick = function () { makePdf(f); };
       row.appendChild(nm); row.appendChild(pdf); box.appendChild(row);
     });
-    $('h-foot').textContent = 'التعديلات والإضافات على مصدر الشجرة الرئيسي تمت عن طريق أفراد العائلة بموافقة المشرفين';
     search();
   }
   function search() {

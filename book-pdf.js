@@ -73,7 +73,7 @@
         (by ? '<text x="' + P.w / 2 + '" y="338" font-size="12" fill="#9DB2C8" text-anchor="middle" direction="rtl">المصدر: ' + esc(by) + '</text>' : '') +
         '<text x="' + P.w / 2 + '" y="' + (by ? 360 : 338) + '" font-size="10" fill="#7F96AE" text-anchor="middle" direction="rtl">تاريخ الطباعة: ' + printDate() + '</text>' +
         '</g>' +
-        (meta.founder ? '<text x="' + P.w / 2 + '" y="' + (P.h - 118) + '" font-size="10.5" font-weight="600" fill="#E9C46A" text-anchor="middle" direction="rtl">موقع شرباكة من تأسيس ' + esc(meta.founder) + '</text>' : '') +
+        (meta.founder ? '<text x="' + P.w / 2 + '" y="' + (P.h - 118) + '" font-size="10.5" font-weight="600" fill="#E9C46A" text-anchor="middle" direction="rtl">مؤسس موقع شرباكة: ' + esc(meta.founder) + '</text>' : '') +
         '<text x="' + P.w / 2 + '" y="' + (P.h - 100) + '" font-size="10" fill="#9DB2C8" text-anchor="middle" direction="rtl">التعديلات والإضافات والتنسيق وإعادة الرسم تمت عن طريق موقع شرباكة بموافقة المشرفين</text>' +
         '<g transform="translate(' + (P.w / 2 - 50) + ',' + (P.h - 88) + ')">' + A.word.replace('<svg ', '<svg width="100" height="27" ') + '</g>' +
         '<text x="' + P.w / 2 + '" y="' + (P.h - 44) + '" font-size="9" fill="#9DB2C8" text-anchor="middle">shorbaka.com</text>' });

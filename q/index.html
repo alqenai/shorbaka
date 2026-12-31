@@ -43,38 +43,90 @@
     .big.line { background: #fff; color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navy); }
     .big.soft { background: #fff; color: var(--slate); box-shadow: inset 0 0 0 1px var(--line); }
     .big svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .search { margin: 14px 0 6px; position: relative; }
-    .search input { width: 100%; border: 1px solid #DDE3EA; border-radius: 14px; padding: 12px 42px 12px 14px; background: #fff; font-size: 1rem; outline: none; }
-    .search input:focus { border-color: var(--teal); }
-    .search svg { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; fill: none; stroke: #9AA8B6; stroke-width: 2; }
-    .sec { font-size: .82rem; color: var(--soft); margin: 14px 4px 8px; }
-    .fam { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 0 0 1px var(--line); }
-    .fam .nm { flex: 1; border: 0; background: none; text-align: start; font-weight: 700; font-size: 1rem; padding: 2px 0; }
-    .fam .nm small { display: block; font-weight: 400; font-size: .8rem; color: var(--soft); margin-top: 2px; }
-    .fam .pdf { flex: none; border: 1px solid var(--coral); color: #B6483E; background: #fff; border-radius: 9px; padding: 4px 10px; font-size: .78rem; font-weight: 700; }
-    .res { background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
-    .res button { display: block; width: 100%; text-align: start; border: 0; background: none; padding: 10px 14px; border-top: 1px solid #EEF1F4; }
-    .res button:first-child { border-top: 0; }
+    body.wide main { max-width: 1120px; }
+    .bar .home span { font-size: .98rem; }
+    /* home */
+    .cover { position: relative; overflow: hidden; border-radius: 24px; padding: 26px 22px 22px; color: #fff; background: radial-gradient(120% 90% at 100% 0%, #1B4A6E 0%, var(--navy) 55%, #0A1F36 100%); box-shadow: 0 14px 34px rgba(14, 42, 71, .22); }
+    .cover::after { content: ""; position: absolute; inset: auto -40px -60px auto; width: 220px; height: 220px; border-radius: 50%; border: 26px solid rgba(255, 255, 255, .05); }
+    .cover .kick { font-size: .78rem; letter-spacing: .02em; color: #9FD9D2; font-weight: 600; }
+    .cover h1 { font-size: 1.65rem; line-height: 1.35; margin: 6px 0 4px; }
+    .cover .by { color: #C9D6E3; font-size: .86rem; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0 16px; position: relative; z-index: 1; }
+    .stats div { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .1); border-radius: 14px; padding: 10px 6px; text-align: center; font-size: .76rem; color: #C9D6E3; }
+    .stats b { display: block; font-size: 1.35rem; color: #fff; font-weight: 700; line-height: 1.3; }
+    .cover .big.sand { position: relative; z-index: 1; background: #F6EFDF; color: #7A5F12; }
+    .search { margin: 18px 0 6px; position: relative; }
+    .search input { width: 100%; border: 0; border-radius: 16px; padding: 14px 46px 14px 16px; background: #fff; font-size: 1rem; outline: none; box-shadow: 0 0 0 1px var(--line), 0 4px 14px rgba(14, 42, 71, .05); }
+    .search input:focus { box-shadow: 0 0 0 2px var(--teal), 0 4px 14px rgba(14, 42, 71, .05); }
+    .search svg { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); width: 19px; height: 19px; fill: none; stroke: #9AA8B6; stroke-width: 2; }
+    .sec { display: flex; align-items: baseline; justify-content: space-between; font-size: .95rem; font-weight: 700; margin: 22px 4px 10px; }
+    .sec small { font-weight: 400; font-size: .78rem; color: var(--soft); }
+    #h-fams { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 560px) { #h-fams { grid-template-columns: 1fr 1fr; } }
+    .fam { display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 18px; padding: 8px 8px 8px 10px; box-shadow: 0 0 0 1px var(--line); transition: box-shadow .15s, transform .15s; }
+    .fam:hover { box-shadow: 0 0 0 1px #CBD5DF, 0 6px 16px rgba(14, 42, 71, .07); }
+    .fam .nm { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: none; text-align: start; padding: 4px; }
+    .fam .av { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: #E3F6F4; color: #14857B; font-weight: 700; font-size: 1.1rem; }
+    .fam:nth-child(3n+2) .av { background: #FDEDEB; color: #B6483E; } .fam:nth-child(3n) .av { background: var(--sand); color: var(--gold); }
+    .fam .av.pg { background: #EEF1F4; color: var(--slate); }
+    .fam .tx { min-width: 0; } .fam .tx b { display: block; font-size: .98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fam .tx small { display: block; font-size: .76rem; color: var(--soft); margin-top: 1px; }
+    .fam .pdf { flex: none; display: flex; align-items: center; gap: 4px; border: 0; background: #F4F6F8; color: var(--slate); border-radius: 11px; padding: 8px 10px; font-size: .74rem; font-weight: 700; }
+    .fam .pdf svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .res { background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px var(--line), 0 8px 20px rgba(14, 42, 71, .06); overflow: hidden; margin-top: 8px; }
+    .res button { display: block; width: 100%; text-align: start; border: 0; background: none; padding: 11px 16px; border-top: 1px solid #EEF1F4; }
+    .res button:first-child { border-top: 0; } .res button:hover { background: #F8FAFB; }
     .res b { font-size: .95rem; } .res small { display: block; color: var(--soft); font-size: .78rem; }
-    .tv-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .tv-head .back { border: 0; background: none; font-weight: 700; font-size: 1rem; padding: 4px 0; display: flex; align-items: center; gap: 4px; }
-    .trees { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 4px; scrollbar-width: none; }
-    .trees button { flex: none; border: 0; border-radius: 999px; padding: 6px 12px; font-size: .8rem; background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--slate); white-space: nowrap; }
-    .trees button[aria-current=true] { background: var(--navy); color: #fff; box-shadow: none; }
-    .tv-title { text-align: center; margin: 12px 0 2px; font-size: 1.2rem; }
-    .tv-src { text-align: center; font-size: .78rem; color: var(--soft); }
-    .canvas { position: relative; margin: 12px -14px 0; background: #fff; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow: auto; max-height: 72vh; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; }
-    .canvas svg { display: block; margin: 0 auto; }
+    /* a tree */
+    .crumb { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .crumb .back { border: 0; background: none; color: var(--slate); font-size: .86rem; font-weight: 600; padding: 4px 0; display: flex; align-items: center; gap: 4px; }
+    .crumb .back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .head { background: #fff; border-radius: 22px; box-shadow: 0 0 0 1px var(--line); padding: 16px 16px 14px; }
+    .head .top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .head .fp { background: var(--navy); color: #fff; border-radius: 999px; padding: 4px 12px; font-size: .78rem; font-weight: 600; }
+    .head .pos { color: var(--soft); font-size: .78rem; }
+    .head h1 { font-size: 1.4rem; line-height: 1.4; margin: 10px 0 2px; }
+    .head .src { font-size: .78rem; color: var(--soft); }
+    .head .acts { display: flex; gap: 8px; margin-top: 14px; }
+    .head .acts button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 13px; padding: 11px 8px; font-weight: 700; font-size: .88rem; }
+    .head .acts svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .head .acts .s { background: #E3F6F4; color: #12786F; } .head .acts .p { background: var(--sand); color: #7A5F12; }
+    @media (min-width: 760px) {
+      .head { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: end; padding: 16px 20px 14px; }
+      .head .acts { margin-top: 0; grid-row: 1 / span 3; grid-column: 2; align-self: center; }
+      .head .acts button { flex: none; padding: 11px 18px; }
+      .head .trees { grid-column: 1 / -1; }
+      .head h1 { margin-top: 6px; }
+    }
+    .trees { display: flex; gap: 6px; overflow-x: auto; padding: 12px 2px 2px; scrollbar-width: none; }
+    .trees::-webkit-scrollbar { display: none; }
+    .trees button { flex: none; border: 0; border-radius: 999px; padding: 7px 14px; font-size: .8rem; background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--slate); white-space: nowrap; }
+    .trees button[aria-current=true] { background: #E3F6F4; color: #12786F; box-shadow: inset 0 0 0 1.5px var(--teal); font-weight: 700; }
+    .stage { position: relative; margin-top: 12px; border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(14, 42, 71, .06); }
+    .canvas { height: 60vh; overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch;
+      background-color: #FBFCFD; background-image: radial-gradient(#E3E8EE 1px, transparent 1.2px); background-size: 18px 18px; }
+    .canvas #t-svg { display: flex; min-width: 100%; min-height: 100%; width: max-content; height: max-content; padding: 12px 12px 64px; }
+    .canvas svg { display: block; margin: auto; }
     .canvas .nd { cursor: pointer; }
-    .zoom { position: sticky; float: left; left: 10px; top: 10px; margin: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
-    .zoom button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 8px rgba(14, 42, 71, .18); font-size: 1.3rem; font-weight: 700; color: var(--navy); }
-    .hint { text-align: center; font-size: .78rem; color: var(--soft); margin: 8px 0; }
-    .notes { background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); padding: 10px 14px; margin-top: 10px; font-size: .84rem; color: var(--slate); line-height: 1.8; }
+    .tools { position: absolute; left: 12px; top: 12px; display: flex; flex-direction: column; background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px var(--line), 0 4px 14px rgba(14, 42, 71, .12); overflow: hidden; z-index: 2; }
+    .tools button { width: 40px; height: 40px; border: 0; background: none; color: var(--navy); display: grid; place-items: center; border-top: 1px solid #EEF1F4; }
+    .tools button:first-child { border-top: 0; }
+    .tools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .tidy { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 7px; border: 0; border-radius: 999px; padding: 10px 18px; background: var(--navy); color: #fff; font-weight: 700; font-size: .88rem; box-shadow: 0 6px 18px rgba(14, 42, 71, .28); }
+    .tidy svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+    .under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 12px 4px 0; }
+    .hint { font-size: .78rem; color: var(--soft); }
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .76rem; color: var(--soft); }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid; vertical-align: -1px; margin-left: 5px; }
+    .notes { background: #FFFCF4; border-radius: 18px; box-shadow: 0 0 0 1px #F0E6CC; padding: 14px 16px; margin-top: 14px; font-size: .86rem; color: var(--slate); line-height: 1.9; }
+    .notes h3 { font-size: .82rem; color: var(--gold); margin-bottom: 4px; }
     .notes .hw { color: var(--gold); }
-    .nav { display: flex; gap: 8px; margin-top: 12px; }
-    .nav button { flex: 1; }
-    .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: .76rem; color: var(--soft); margin-top: 8px; }
-    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid; vertical-align: -1px; margin-left: 4px; }
+    .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    .nav button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 0 0 1px var(--line); text-align: start; min-width: 0; }
+    .nav button.n { align-items: flex-end; text-align: end; }
+    .nav small { font-size: .74rem; color: var(--soft); }
+    .nav b { font-size: .9rem; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nav button:disabled { visibility: hidden; }
     .dim { position: fixed; inset: 0; background: rgba(14, 42, 71, .35); z-index: 40; }
     .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px rgba(14, 42, 71, .2); padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); max-height: 88vh; overflow-y: auto; max-width: 620px; margin: 0 auto; }
     .grab { width: 40px; height: 4px; border-radius: 2px; background: #D5DBE2; margin: 0 auto 12px; }
@@ -123,30 +175,47 @@
     <div class="msg" id="v-fail" hidden><h1>ما قدرنا نفتح الشجرة</h1>تأكد من الإنترنت وجرّب مرة ثانية.<br><button class="chip line" type="button" onclick="location.reload()" style="margin-top:12px">جرّب مرة ثانية</button></div>
 
     <section id="v-home" hidden>
-      <a class="big sand" id="h-original" hidden target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span id="h-original-t">نزّل الملف الأصلي</span></a>
+      <div class="cover">
+        <div class="kick">شجرة عائلة خاصة</div>
+        <h1 id="h-title"></h1>
+        <p class="by" id="h-by"></p>
+        <div class="stats"><div><b id="h-n-fam"></b>عائلة</div><div><b id="h-n-tree"></b>شجرة</div><div><b id="h-n-ppl"></b>اسم</div></div>
+        <a class="big sand" id="h-original" hidden target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span id="h-original-t">نزّل الملف الأصلي</span></a>
+      </div>
       <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="h-q" type="search" placeholder="دوّر على اسم…" autocomplete="off"></div>
       <div class="res" id="h-res" hidden></div>
-      <p class="sec" id="h-count"></p>
+      <h2 class="sec">العائلات <small>اضغط على العائلة علشان تشوف أشجارها</small></h2>
       <div id="h-fams"></div>
       <p class="foot" id="h-foot"></p>
     </section>
 
     <section id="v-tree" hidden>
-      <div class="tv-head">
-        <button class="back" id="t-back" type="button">‹ <span id="t-fam"></span></button>
-        <span class="sp" style="flex:1"></span>
-        <button class="chip teal" id="t-share" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>شارك</button>
-        <button class="chip" id="t-pdf" type="button"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF العائلة</button>
+      <div class="crumb"><button class="back" id="t-back" type="button"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>كل العائلات</button></div>
+      <div class="head">
+        <div class="top"><span class="fp" id="t-fam"></span><span class="pos" id="t-pos"></span></div>
+        <h1 id="t-title"></h1>
+        <p class="src" id="t-src"></p>
+        <div class="acts">
+          <button class="s" id="t-share" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>شارك الشجرة</button>
+          <button class="p" id="t-pdf" type="button"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF العائلة</button>
+        </div>
+        <div class="trees" id="t-trees"></div>
       </div>
-      <div class="trees" id="t-trees"></div>
-      <h1 class="tv-title" id="t-title"></h1>
-      <p class="tv-src" id="t-src"></p>
-      <div class="canvas" id="t-canvas"><div class="zoom"><button type="button" id="z-in" aria-label="كبّر">+</button><button type="button" id="z-out" aria-label="صغّر">−</button></div><div id="t-svg"></div></div>
-      <div style="display:flex;justify-content:center;margin-top:10px"><button class="chip navy" id="t-tidy" type="button"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span id="t-tidy-t">ترتيب</span></button></div>
-      <p class="hint">اضغط على أي اسم علشان تعدله أو تضيف تحته</p>
-      <div class="legend"><span><i style="border-color:#1FAFA2"></i>رجال وأولاد</span><span><i style="border-color:#F0796D"></i>نساء وبنات</span><span><i style="border-color:#A3801F;border-style:dashed"></i>بخط اليد في الأصل</span><span><i style="background:#FFE7A3;border-color:#FFE7A3;border-radius:3px"></i>اسم مو واضح</span></div>
+      <div class="stage">
+        <div class="canvas" id="t-canvas"><div id="t-svg"></div></div>
+        <div class="tools">
+          <button type="button" id="z-in" aria-label="كبّر"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+          <button type="button" id="z-out" aria-label="صغّر"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+          <button type="button" id="z-fit" aria-label="الشجرة كاملة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        </div>
+        <button class="tidy" id="t-tidy" type="button"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span id="t-tidy-t">ترتيب</span></button>
+      </div>
+      <div class="under">
+        <p class="hint">اضغط على أي اسم علشان تعدله أو تضيف تحته</p>
+        <div class="legend"><span><i style="border-color:#1FAFA2"></i>رجال وأولاد</span><span><i style="border-color:#F0796D"></i>نساء وبنات</span><span><i style="border-color:#A3801F;border-style:dashed"></i>بخط اليد في الأصل</span><span><i style="background:#FFE7A3;border-color:#FFE7A3;border-radius:3px"></i>اسم مو واضح</span></div>
+      </div>
       <div class="notes" id="t-notes" hidden></div>
-      <div class="nav"><button class="big soft" id="t-prev" type="button">‹ الشجرة اللي قبل</button><button class="big soft" id="t-next" type="button">اللي بعد ›</button></div>
+      <div class="nav"><button id="t-prev" type="button"><small>‹ الشجرة اللي قبل</small><b id="t-prev-n"></b></button><button class="n" id="t-next" type="button"><small>الشجرة اللي بعد ›</small><b id="t-next-n"></b></button></div>
     </section>
 
     <section id="v-review" hidden>
@@ -161,9 +230,9 @@
 
   <script src="/vendor/qrcode-generator-2.0.4.js"></script>
   <script src="/account.js?v=15"></script>
-  <script src="/book-draw.js?v=2"></script>
+  <script src="/book-draw.js?v=3"></script>
   <script src="/book-review.js?v=1"></script>
   <script src="/book-pdf.js?v=2"></script>
-  <script src="/book.js?v=2"></script>
+  <script src="/book.js?v=3"></script>
 </body>
 </html>

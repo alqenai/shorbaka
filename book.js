@@ -96,25 +96,35 @@
 
   /* ---------- home ---------- */
   function showHome() {
-    view('v-home');
+    view('v-home'); document.body.classList.remove('wide');
     var b = st.book, meta = b.meta || {};
     var orig = $('h-original');
     orig.hidden = !meta.original;
     if (meta.original) {
       orig.href = URL_ + '/storage/v1/object/public/book/' + encodeURIComponent(meta.original) + '?download=' + encodeURIComponent((meta.title || 'original') + '.pdf');
-      $('h-original-t').textContent = 'نزّل الملف الأصلي' + (meta.byline ? ' (' + meta.byline + ')' : '');
+      $('h-original-t').textContent = 'نزّل الملف الأصلي';
     }
-    $('h-count').textContent = st.fams.length + ' عائلة · ' + b.trees.length + ' شجرة';
+    $('h-title').textContent = meta.title || 'شجرة العائلة';
+    $('h-by').textContent = meta.byline ? 'جمع المعلومات: ' + meta.byline : '';
+    var people = 0;
+    b.trees.forEach(function (t) { OPS.walk(t.roots, function (n) { if (!(st.hideF && n.g === 'f')) people++; }); });
+    $('h-n-fam').textContent = st.fams.length; $('h-n-tree').textContent = b.trees.length; $('h-n-ppl').textContent = people.toLocaleString('en-US');
+    var trees = function (k) { return k + (k === 1 ? ' شجرة' : k <= 10 ? ' أشجار' : ' شجرة'); };
     var box = $('h-fams'); box.textContent = '';
     st.fams.forEach(function (f) {
-      var row = el('div', 'fam'), nm = el('button', 'nm', famLabel(f.name)), pdf = el('button', 'pdf', 'PDF');
+      var row = el('div', 'fam'), nm = el('button', 'nm'), pdf = el('button', 'pdf');
       nm.type = pdf.type = 'button';
-      nm.appendChild(el('small', '', f.trees.length + (f.trees.length === 1 ? ' شجرة' : f.trees.length <= 10 ? ' أشجار' : ' شجرة')));
+      var page = /^صفحات/.test(f.name);
+      nm.appendChild(el('span', 'av' + (page ? ' pg' : ''), page ? '+' : f.name.replace(/^(بنات|أبناء|ابناء|بن|بو)\s+/, '').replace(/^ال/, '').charAt(0)));
+      var tx = el('span', 'tx'); tx.appendChild(el('b', '', famLabel(f.name))); tx.appendChild(el('small', '', trees(f.trees.length)));
+      nm.appendChild(tx);
+      pdf.setAttribute('aria-label', 'PDF ' + famLabel(f.name)); pdf.title = 'نزّل PDF';
+      pdf.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>PDF</span>';
       nm.onclick = function () { go('#' + base() + '/t/' + f.trees[0].id); };
       pdf.onclick = function () { makePdf(f); };
       row.appendChild(nm); row.appendChild(pdf); box.appendChild(row);
     });
-    $('h-foot').textContent = (meta.byline ? 'جمع المعلومات: ' + meta.byline + ' · ' : '') + 'إعادة رسم وتنسيق الشجرة من خلال موقع شرباكة';
+    $('h-foot').textContent = 'إعادة رسم وتنسيق الشجرة من خلال موقع شرباكة';
     search();
   }
   function search() {
@@ -152,23 +162,42 @@
     });
     row.hidden = fam.trees.length < 2;
     $('t-title').textContent = treeTitle(t);
-    $('t-src').textContent = t.src ? 'الصفحة ' + t.src + ' في الملف الأصلي' + (t.label ? ' ' + t.label : '') : '';
+    var lab = t.label && /[\u0600-\u06FF]/.test(t.label) ? ' ' + t.label : '';
+    $('t-src').textContent = t.src ? 'الصفحة ' + t.src + ' في الملف الأصلي' + lab : '';
+    var ix = fam.trees.indexOf(t);
+    $('t-pos').textContent = fam.trees.length > 1 ? 'شجرة ' + (ix + 1) + ' من ' + fam.trees.length : '';
+    $('t-pos').hidden = fam.trees.length < 2;
     var notes = $('t-notes'); notes.textContent = '';
+    notes.appendChild(el('h3', '', 'ملاحظات من الملف'));
     (st.hideF ? [] : t.notes || []).forEach(function (n) { var hw = n.charAt(0) === '✍'; notes.appendChild(el('p', hw ? 'hw' : '', hw ? n.slice(1).trim() + ' (بخط اليد)' : n)); });
     notes.hidden = st.hideF || !(t.notes || []).length;
     var all = st.book.trees, i = all.indexOf(t);
     $('t-prev').disabled = i <= 0; $('t-next').disabled = i >= all.length - 1;
+    $('t-prev-n').textContent = i > 0 ? treeTitle(all[i - 1]) : '';
+    $('t-next-n').textContent = i < all.length - 1 ? treeTitle(all[i + 1]) : '';
+    document.body.classList.add('wide');
     $('t-prev').onclick = function () { if (i > 0) go('#' + base() + '/t/' + all[i - 1].id); };
     $('t-next').onclick = function () { if (i < all.length - 1) go('#' + base() + '/t/' + all[i + 1].id); };
-    st.zoom = null; st.level = 1; tidyLabel();
+    st.zoom = null; st.level = 'fit'; tidyLabel();
     draw();
     window.scrollTo(0, 0);
   }
+  // the drawing fills the screen under the title card, so the whole tree shows without scrolling the page
+  function fitStage() {
+    var cv = $('t-canvas'), top = cv.getBoundingClientRect().top + window.scrollY;
+    cv.style.height = Math.max(380, Math.min(1000, window.innerHeight - top - 14)) + 'px';
+  }
   function draw() {
     var t = st.tree, roots = t.roots;
+    fitStage();
     if (st.focus) { roots = JSON.parse(JSON.stringify(roots)); var f = OPS.find(roots, st.focus); if (f) f.hl = true; }
-    var pic = D.screenSVG(roots, st.level), box = $('t-svg'), cv = $('t-canvas');
-    if (st.zoom == null) st.zoom = Math.max(0.7, Math.min(1, (cv.clientWidth - 8) / pic.w));  // names about 11px at least: scroll for the rest
+    var cv = $('t-canvas'), fw = cv.clientWidth - 24, fh = cv.clientHeight - 76, box = $('t-svg');
+    var pic, fitOf = function (p) { return Math.min(fw / p.w, fh / p.h); };
+    if (st.level === 'fit') {  // try every shape, keep the one that shows the whole tree biggest
+      ['fit', 2, 1].forEach(function (lv) { var p = D.screenSVG(roots, lv, { w: fw, h: fh }); if (!pic || fitOf(p) > fitOf(pic) * 1.02) pic = p; });
+    } else pic = D.screenSVG(roots, st.level, { w: fw, h: fh });
+    st.fit = Math.min(1.25, fw / pic.w, fh / pic.h);  // the whole tree on the screen
+    if (st.zoom == null) st.zoom = st.focus ? Math.max(st.fit, 0.75) : st.fit;
     box.innerHTML = pic.svg;
     var svg = box.querySelector('svg');
     svg.setAttribute('width', Math.round(pic.w * st.zoom)); svg.setAttribute('height', Math.round(pic.h * st.zoom));
@@ -186,20 +215,21 @@
     }
   }
   // «ترتيب» as on the site: each press gathers the tree tighter, then back to the start.
-  var LEVELS = [1, 2, 3, 0];
-  function tidyLabel() { if (st.level === 1) st.press = 0; $('t-tidy-t').textContent = st.press ? 'ترتيب ' + (st.press + 1) : 'ترتيب'; }
+  var LEVELS = ['fit', 1, 2, 3, 0];
+  function tidyLabel() { if (st.level === 'fit') st.press = 0; $('t-tidy-t').textContent = st.press ? 'ترتيب ' + (st.press + 1) : 'ترتيب'; }
   function tidy() {
     // skip a step that comes out the same as the one shown (a small tree has fewer shapes)
-    var size = function (lv) { var p = D.screenSVG(st.tree.roots, lv); return p.w + 'x' + p.h; }, now = size(st.level);
+    var cv = $('t-canvas'), fit = { w: cv.clientWidth - 24, h: cv.clientHeight - 24 };
+    var size = function (lv) { var p = D.screenSVG(st.tree.roots, lv, fit); return p.w + 'x' + p.h; }, now = size(st.level);
     for (var k = 0; k < LEVELS.length; k++) {
       st.level = LEVELS[(LEVELS.indexOf(st.level) + 1) % LEVELS.length];
-      if (size(st.level) !== now || st.level === 1) break;
+      if (size(st.level) !== now || st.level === 'fit') break;
     }
     st.press = (st.press || 0) + 1; st.zoom = null; tidyLabel(); draw();
   }
   function zoomBy(k) {
     var cv = $('t-canvas'), cx = cv.scrollLeft + cv.clientWidth / 2, cy = cv.scrollTop + cv.clientHeight / 2, old = st.zoom;
-    st.zoom = Math.max(0.25, Math.min(3, st.zoom * k));
+    st.zoom = Math.max(Math.min(0.25, st.fit || 1), Math.min(3, st.zoom * k));
     var svg = $('t-svg').querySelector('svg');
     if (!svg) return;
     var w = parseFloat(svg.getAttribute('width')) / old, h = parseFloat(svg.getAttribute('height')) / old;
@@ -456,7 +486,7 @@
 
   /* ---------- admins ---------- */
   function showReview() {
-    view('v-review');
+    view('v-review'); document.body.classList.remove('wide');
     if (!st.review) st.review = root.BOOKREVIEW.mount($('r-box'), {
       rpc: rpc, owner: !!st.book.owner, book: function () { return st.book; }, upload: upload, toast: toast,
       link: function (tree, node) { return '#' + st.code + '/t/' + tree + (node ? '/' + node : ''); },
@@ -496,6 +526,13 @@
   $('t-tidy').onclick = tidy;
   $('z-in').onclick = function () { zoomBy(1.25); };
   $('z-out').onclick = function () { zoomBy(0.8); };
+  $('z-fit').onclick = function () { st.zoom = null; st.focus = null; draw(); };
+  var lastW = 0;
+  window.addEventListener('resize', function () {
+    var w = $('t-canvas').clientWidth;
+    if ($('v-tree').hidden || !st.tree || Math.abs(w - lastW) < 40) return;
+    lastW = w; if (st.zoom === st.fit) { st.zoom = null; draw(); }
+  });
   $('dim').onclick = closeSheet;
   $('h-q').oninput = search;
   window.addEventListener('hashchange', route);

@@ -314,11 +314,15 @@
 
   // The whole tree for the screen, unsplit: { svg, w, h } in px, names at about 15px.
   // level («ترتيب»): 0 the people in wide rows, 1 gathered for a wide screen, 2 for a tall one, 3 every family in a column.
-  function screenSVG(roots, level) {
+  // level 'fit' (the default): the shape that shows the whole tree biggest in a box of fit.w x fit.h.
+  function screenSVG(roots, level, fit) {
     const rs = prep(roots), lv = level == null ? 1 : level;
     let L;
     const keep = ORIENT; ORIENT = null;
-    if (lv === 1) L = best(rs, { land: { w: 1400, h: 900 }, port: { w: 1400, h: 900 } }).L;
+    if (lv === 'fit') {
+      const k = 6000 / Math.max(1, fit.w), bx = { w: fit.w * k, h: fit.h * k };  // big box: only the shape counts, not the name cap
+      L = best(rs, { land: bx, port: bx }).L;
+    } else if (lv === 1) L = best(rs, { land: { w: 1400, h: 900 }, port: { w: 1400, h: 900 } }).L;
     else if (lv === 2) L = best(rs, { land: { w: 700, h: 1400 }, port: { w: 700, h: 1400 } }).L;
     else { allGroups(rs).forEach(g => { g.stack = lv === 3 && g.kids.length >= 2; }); L = layoutRoots(rs); }
     ORIENT = keep;

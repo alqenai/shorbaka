@@ -411,12 +411,13 @@
       boy.onclick = function () { setG('m'); }; girl.onclick = function () { setG('f'); }; setG('m');
       seg.appendChild(boy); seg.appendChild(girl); f.appendChild(seg);
       var name = field(f, 'الاسم', input('', ''));
-      var labels = (n.groups || []).filter(function (x) { return x.label; }).map(function (x) { return x.label; });
+      var labels = (n.groups || []).filter(function (x) { return x.label && !/^(✍\s*)?زوجته/.test(x.label); }).map(function (x) { return x.label; });
+      var lone = OPS.wives({ notes: n.notes, groups: (n.groups || []).filter(function (x) { return x.label && /^(✍\s*)?زوجته/.test(x.label) && !(x.kids || []).length; }) });
       var sel = null, other = null;
       if (n.g !== 'f') {
         sel = field(f, 'أمه / أمها', el('select'));
         var opt = function (v, t) { var o = el('option', '', t); o.value = v; sel.appendChild(o); };
-        opt('', 'ما أعرف / بدون'); labels.forEach(function (l) { opt('L:' + l, l.replace(/^✍\s*/, '')); }); opt('N', 'أم ثانية…');
+        opt('', 'ما أعرف / بدون'); labels.forEach(function (l) { opt('L:' + l, l.replace(/^✍\s*/, '')); }); lone.forEach(function (w) { opt('W:' + w, w); }); opt('N', 'أم ثانية…');
         other = input('', 'اسم الأم'); other.hidden = true; other.style.marginTop = '6px'; f.appendChild(other);
         sel.onchange = function () { other.hidden = sel.value !== 'N'; if (!other.hidden) other.focus(); };
       }
@@ -426,6 +427,7 @@
         var op = { t: 'kid', of: n.i, of_name: n.name, p: Object.assign({ name: name.value.trim(), g: g }, life()) };
         if (sel && sel.value.indexOf('L:') === 0) op.mother = sel.value.slice(2);
         if (sel && sel.value === 'N') op.new_mother = need1(other.value, 'اسم الأم').trim();
+        if (sel && sel.value.indexOf('W:') === 0) op.new_mother = sel.value.slice(2);
         return op;
       };
     }, send);
@@ -433,7 +435,11 @@
   function wifeForm(n) {
     formSheet('ضيف زوجة لـ«' + n.name + '»', function (f) {
       var name = field(f, 'اسمها كامل', input('', ''));
-      return function () { return { t: 'wife', of: n.i, of_name: n.name, name: need1(name.value, 'اسمها').trim() }; };
+      return function () {
+        var w = need1(name.value, 'اسمها').trim();
+        if (OPS.wives(n).some(function (x) { return OPS.same(x, w); })) throw new Error('هي موجودة أصلاً تحت اسمه (أم عياله أو زوجته)');
+        return { t: 'wife', of: n.i, of_name: n.name, name: w };
+      };
     }, send);
   }
   function dadForm(n) {

@@ -105,7 +105,7 @@
     .stage { position: relative; margin-top: 12px; border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(14, 42, 71, .06); }
     .canvas { height: 60vh; overflow: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch;
       background-color: #FBFCFD; background-image: radial-gradient(#E3E8EE 1px, transparent 1.2px); background-size: 18px 18px; }
-    .canvas #t-svg { display: flex; min-width: 100%; min-height: 100%; width: max-content; height: max-content; padding: 12px 12px 64px; }
+    .canvas #t-svg { display: flex; min-width: 100%; min-height: 100%; width: max-content; height: max-content; padding: 12px; }
     .canvas svg { display: block; margin: auto; }
     .canvas .nd { cursor: pointer; }
     .tools { position: absolute; left: 12px; top: 12px; display: flex; flex-direction: column; background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px var(--line), 0 4px 14px rgba(14, 42, 71, .12); overflow: hidden; z-index: 2; }
@@ -237,9 +237,9 @@
         <div class="tools">
           <button type="button" id="z-in" aria-label="كبّر"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
           <button type="button" id="z-out" aria-label="صغّر"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+          <button type="button" id="t-tidy" aria-label="ترتيب" title="ترتيب"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1.2"/><rect x="3" y="16" width="6" height="5" rx="1.2"/><rect x="15" y="16" width="6" height="5" rx="1.2"/><path d="M12 8v4M6 16v-2.5a1.5 1.5 0 0 1 1.5-1.5h9a1.5 1.5 0 0 1 1.5 1.5V16"/></svg><span id="t-tidy-t" hidden></span></button>
           <button type="button" id="z-fit" aria-label="الشجرة كاملة"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         </div>
-        <button class="tidy" id="t-tidy" type="button"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span id="t-tidy-t">ترتيب</span></button>
       </div>
       <div class="under">
         <p class="hint">اضغط على أي اسم علشان تعدله أو تضيف تحته</p>
@@ -263,8 +263,8 @@
   <script src="/vendor/qrcode-generator-2.0.4.js"></script>
   <script src="/account.js?v=15"></script>
   <script src="/book-draw.js?v=8"></script>
-  <script src="/book-review.js?v=7"></script>
+  <script src="/book-review.js?v=8"></script>
   <script src="/book-pdf.js?v=2"></script>
-  <script src="/book.js?v=12"></script>
+  <script src="/book.js?v=14"></script>
 </body>
 </html>

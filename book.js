@@ -181,9 +181,28 @@
     document.body.classList.add('wide');
     $('t-prev').onclick = function () { if (i > 0) go('#' + base() + '/t/' + all[i - 1].id); };
     $('t-next').onclick = function () { if (i < all.length - 1) go('#' + base() + '/t/' + all[i + 1].id); };
-    st.zoom = null; st.level = 'fit'; tidyLabel(); treeSugg();
+    st.zoom = null; st.level = 'fit'; tidyLabel(); treeSugg(); showOpts();
     draw();
     window.scrollTo(0, 0);
+  }
+  /* ---------- «اعرض»: births, women, the dead (kept on this device) ---------- */
+  var SHOWKEY = 'shorbaka.book.show';
+  st.show = (function () { try { return Object.assign({ b: false, f: true, dead: true }, JSON.parse(localStorage.getItem(SHOWKEY) || '{}')); } catch (e) { return { b: false, f: true, dead: true }; } })();
+  function viewOpt() { return { hideF: st.hideF || !st.show.f, dropF: !st.show.f, births: st.show.b, dead: st.show.dead }; }
+  function showOpts() {
+    var box = $('t-show'); box.textContent = '';
+    box.appendChild(el('span', 'lb', 'اعرض'));
+    [['b', 'المواليد'], ['f', 'النساء'], ['dead', 'المتوفين']].forEach(function (o) {
+      if (o[0] === 'f' && st.hideF) return;  // a link without the girls' names never shows them
+      var b = el('button', '', o[1]); b.type = 'button';
+      b.setAttribute('aria-pressed', String(!!st.show[o[0]]));
+      b.onclick = function () {
+        st.show[o[0]] = !st.show[o[0]];
+        try { localStorage.setItem(SHOWKEY, JSON.stringify(st.show)); } catch (e) {}
+        showOpts(); st.zoom = null; draw();
+      };
+      box.appendChild(b);
+    });
   }
   // the drawing fills the screen under the title card, so the whole tree shows without scrolling the page
   function fitStage() {
@@ -202,8 +221,8 @@
     var cv = $('t-canvas'), fw = cv.clientWidth - 24, fh = cv.clientHeight - 76, box = $('t-svg');
     var pic, fitOf = function (p) { return Math.min(fw / p.w, fh / p.h); };
     if (st.level === 'fit') {  // try every shape, keep the one that shows the whole tree biggest
-      ['fit', 2, 1].forEach(function (lv) { var p = D.screenSVG(roots, lv, { w: fw, h: fh }); if (!pic || fitOf(p) > fitOf(pic) * 1.02) pic = p; });
-    } else pic = D.screenSVG(roots, st.level, { w: fw, h: fh });
+      ['fit', 2, 1].forEach(function (lv) { var p = D.screenSVG(roots, lv, { w: fw, h: fh }, viewOpt()); if (!pic || fitOf(p) > fitOf(pic) * 1.02) pic = p; });
+    } else pic = D.screenSVG(roots, st.level, { w: fw, h: fh }, viewOpt());
     st.fit = Math.min(1.25, fw / pic.w, fh / pic.h);  // the whole tree on the screen
     if (st.zoom == null) st.zoom = st.focus ? Math.max(st.fit, 0.75) : st.fit;
     box.innerHTML = pic.svg;
@@ -228,7 +247,7 @@
   function tidy() {
     // skip a step that comes out the same as the one shown (a small tree has fewer shapes)
     var cv = $('t-canvas'), fit = { w: cv.clientWidth - 24, h: cv.clientHeight - 24 };
-    var size = function (lv) { var p = D.screenSVG(st.tree.roots, lv, fit); return p.w + 'x' + p.h; }, now = size(st.level);
+    var size = function (lv) { var p = D.screenSVG(st.tree.roots, lv, fit, viewOpt()); return p.w + 'x' + p.h; }, now = size(st.level);
     for (var k = 0; k < LEVELS.length; k++) {
       st.level = LEVELS[(LEVELS.indexOf(st.level) + 1) % LEVELS.length];
       if (size(st.level) !== now || st.level === 'fit') break;

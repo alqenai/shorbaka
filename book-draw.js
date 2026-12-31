@@ -21,7 +21,7 @@
   // The line under a name for birth and death, from b / d / x.
   function lifeLine(n) {
     const f = n.g === 'f', out = [];
-    if (n.b) out.push('مواليد ' + n.b);
+    if (n.b && SHOW.b) out.push('مواليد ' + n.b);
     if (n.d) out.push((f ? 'توفيت ' : 'توفي ') + n.d);
     else if (n.x) out.push(f ? 'رحمها الله' : 'رحمه الله');
     return out.join(' · ');
@@ -30,6 +30,11 @@
   // «أخفي أسامي البنات»: a woman's name and the lines under her go blank, a mother pill says only «امهم»,
   // and a man's lines about his wives («زوجته …») and his mother («امه …») go too.
   let HIDE_F = false;
+  // what the screen shows (the PDF keeps everything): b = birth years, dead = people who passed away
+  let SHOW = { b: true, dead: true };
+  const isDead = n => !!(n.x || n.d);
+  // without the dead: a person who passed away stays only while someone alive hangs under them
+  function living(n) { return !isDead(n) || (n.groups || []).some(g => (g.kids || []).some(living)); }
   function setHideF(on) { HIDE_F = !!on; }
   const womanLine = t => /^(✍\s*)?(زوج|ازواج|امه|امها|امهم|أمه|أمها|أمهم|والدت)/.test(String(t).trim());
   function prep(roots) {
@@ -38,7 +43,7 @@
       const notes = hide ? [] : (n.notes || []).filter(t => !(HIDE_F && womanLine(t))).concat(lifeLine(n) ? [lifeLine(n)] : []);
       return { i: n.i, name: hide ? '' : String(n.name || ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),
         notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, hidden: hide,
-        groups: (n.groups || []).map(g => ({ label: g.label ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : (/^✍/.test(g.label) ? '✍' : '') + (/زوجته/.test(g.label) ? 'زوجته' : 'امهم')) : g.label) : null, kids: (g.kids || []).map(cp) })) };
+        groups: (n.groups || []).map(g => ({ label: g.label ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : (/^✍/.test(g.label) ? '✍' : '') + (/زوجته/.test(g.label) ? 'زوجته' : 'امهم')) : g.label) : null, kids: (g.kids || []).filter(k => (SHOW.dead || living(k)) && !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length))).map(cp) })) };
     };
     return (roots || []).map(cp);
   }
@@ -315,7 +320,14 @@
   // The whole tree for the screen, unsplit: { svg, w, h } in px, names at about 15px.
   // level («ترتيب»): 0 the people in wide rows, 1 gathered for a wide screen, 2 for a tall one, 3 every family in a column.
   // level 'fit' (the default): the shape that shows the whole tree biggest in a box of fit.w x fit.h.
-  function screenSVG(roots, level, fit) {
+  // opt: { hideF, births, dead, dropF (women with nobody under them leave the drawing) } for the screen's «اعرض» switches
+  function screenSVG(roots, level, fit, opt) {
+    opt = opt || {};
+    const keepF = HIDE_F, keepS = SHOW;
+    HIDE_F = !!opt.hideF; SHOW = { b: opt.births !== false, dead: opt.dead !== false, dropF: !!opt.dropF };
+    try { return screenSVG0(roots, level, fit); } finally { HIDE_F = keepF; SHOW = keepS; }
+  }
+  function screenSVG0(roots, level, fit) {
     const rs = prep(roots), lv = level == null ? 1 : level;
     let L;
     const keep = ORIENT; ORIENT = null;

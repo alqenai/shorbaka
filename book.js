@@ -270,6 +270,7 @@
       add('✏️ عدّل الاسم، الميلاد، الوفاة', 'line', function () { need(function () { editForm(n); }); });
       add('＋ ضيف ولد أو بنت', 'line', function () { need(function () { kidForm(n); }); });
       if (n.g !== 'f') add('＋ ضيف زوجة', 'line', function () { need(function () { wifeForm(n); }); });
+      add('🗑 شيل هالاسم (مضاف غلط)', 'soft', function () { need(function () { removeForm(n); }); });
       add('💬 ملاحظة ثانية', 'soft', function () { need(function () { noteForm(n); }); });
       add('🔗 شارك هالشخص', 'sand', function () { share(link(st.tree.id, n.i), n.name); });
       b.appendChild(s);
@@ -398,6 +399,14 @@
     formSheet('ضيف زوجة لـ«' + n.name + '»', function (f) {
       var name = field(f, 'اسمها كامل', input('', ''));
       return function () { return { t: 'wife', of: n.i, of_name: n.name, name: need1(name.value, 'اسمها').trim() }; };
+    }, send);
+  }
+  function removeForm(n) {
+    var under = -1; OPS.walk([n], function () { under++; });
+    if (st.tree.roots.length === 1 && st.tree.roots[0] === n) { toast('هذا أول اسم بالشجرة، ما ينشال'); return; }
+    formSheet('شيل «' + n.name + '» من الشجرة', function (f) {
+      f.appendChild(el('p', 'sub', under ? 'تحته ' + under + ' اسم، راح ينشالون معه.' : 'إذا الاسم مضاف غلط أو مكرر، يوصل للمشرفين ويشيلونه.'));
+      return function () { return { t: 'remove', i: n.i, of_name: n.name, was: snapshot(n), under: under }; };
     }, send);
   }
   function noteForm(n) {

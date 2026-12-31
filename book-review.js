@@ -5,7 +5,8 @@
      { t: 'edit', i, was: {name, notes, b, d, x}, set: {name, notes, b, d, x} }   change a person
      { t: 'kid', of, of_name, mother: label | null | '', new_mother, p: {name, g, b, d, x} }   a son or daughter
      { t: 'wife', of, of_name, name }   a wife (a pill «زوجته …» under him)
-     { t: 'note', i, of_name }   just words for the admins (the suggestion's note) */
+     { t: 'note', i, of_name }   just words for the admins (the suggestion's note)
+     { t: 'remove', i, of_name, was: {name, ...}, under: N }   take a wrongly added person out, with everyone under them */
 (function (root) {
   'use strict';
 
@@ -31,6 +32,14 @@
   function apply(roots, op) {
     var out = JSON.parse(JSON.stringify(roots || []));
     if (op.t === 'note') return out;
+    if (op.t === 'remove') {
+      var hit = false;
+      var drop = function (list) { var j = list.findIndex(function (k) { return k.i === op.i; }); if (j >= 0) { list.splice(j, 1); hit = true; } };
+      if (out.length > 1) drop(out); else if (out[0] && out[0].i === op.i) throw new Error('only');
+      walk(out, function (x) { (x.groups || []).forEach(function (g) { drop(g.kids || []); }); });
+      if (!hit) throw new Error('missing');
+      return out;
+    }
     var n = find(out, op.t === 'edit' ? op.i : op.of);
     if (!n) throw new Error('missing');
     if (op.t === 'edit') {
@@ -86,6 +95,7 @@
       return { title: 'إضافة ' + under, before: ['—'], after: lines(op.p).concat(m ? [m] : []) };
     }
     if (op.t === 'wife') return { title: 'إضافة زوجة لـ«' + (op.of_name || '') + '»', before: ['—'], after: ['زوجته ' + (op.name || '')] };
+    if (op.t === 'remove') return { title: 'شيل «' + (op.of_name || '') + '» من الشجرة', before: lines(op.was).concat(op.under ? ['وتحته ' + op.under + ' اسم'] : []), after: ['ينشال من الشجرة' + (op.under ? ' مع اللي تحته' : '')] };
     return { title: 'ملاحظة' + (op.of_name ? ' عن «' + op.of_name + '»' : ''), before: [], after: [] };
   }
 

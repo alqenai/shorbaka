@@ -674,10 +674,12 @@
     rpc('book_me', { p_code: st.code }).then(function (r) { st.me = r && r.tree ? r : null; meUI(); }).catch(function () {});
   }
   function meUI() {
-    [$('h-me'), $('t-me')].forEach(function (b) {
+    $('h-me').hidden = $('t-me').hidden = true;  // it lives in the top bar now, next to the suggestions
+    [$('bar-where')].forEach(function (b) {
       b.hidden = !st.me;
       if (!st.me) return;
-      b.textContent = st.me.status === 'yes' ? '📍 ويني؟' : '⏳ «هذا أنا» ينتظر الموافقة';
+      b.textContent = st.me.status === 'yes' ? '📍 ويني؟' : '⏳ ويني؟';
+      b.title = st.me.status === 'yes' ? '' : '«هذا أنا» ينتظر الموافقة';
       b.onclick = function () { go('#' + base() + '/t/' + st.me.tree + '/' + st.me.i); };
     });
     if (!$('v-tree').hidden && st.tree) draw();

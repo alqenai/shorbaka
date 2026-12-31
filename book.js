@@ -634,6 +634,21 @@
   function mine() {
     openSheet(function (b) {
       b.appendChild(el('h2', '', 'تعديلاتي'));
+      // the member's mobile: shown on top, changed any time
+      var pf = el('div', 'f mph'), ph = field(pf, 'رقم موبايلي', input(st.phone || '', '')), pok = el('button', 'chip navy', 'احفظ');
+      ph.type = 'tel'; ph.inputMode = 'tel'; ph.dir = 'ltr'; ph.autocomplete = 'tel'; pok.type = 'button';
+      var prow = el('div', 'mph-row'); ph.parentNode.insertBefore(prow, ph); prow.appendChild(ph); prow.appendChild(pok);
+      pok.onclick = function () {
+        var v = ph.value.trim();
+        if (v.replace(/\D/g, '').length < 7) { toast(v ? 'رقم الموبايل مو كامل' : 'اكتب رقم موبايلك'); return; }
+        pok.disabled = true;
+        rpc('book_set_phone', { p_phone: v }).then(function (r) {
+          pok.disabled = false;
+          if (r && r.ok) { st.phone = v; toast('انحفظ رقمك ✓'); } else toast('رقم الموبايل مو صحيح');
+        }).catch(function () { pok.disabled = false; toast('ما ضبط، جرّب مرة ثانية.'); });
+      };
+      b.appendChild(pf);
+      if (!st.phone) rpc('book_my_phone').then(function (r) { if (r && !ph.value) { st.phone = r; ph.value = r; } }).catch(function () {});
       var box = el('div', 'mine'); box.textContent = 'لحظة…'; b.appendChild(box);
       var x = el('button', 'big soft', 'سكّر'); x.type = 'button'; x.style.marginTop = '12px'; x.onclick = closeSheet; b.appendChild(x);
       rpc('book_mine', { p_code: st.code }).then(function (rows) {

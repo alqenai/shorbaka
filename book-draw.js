@@ -35,6 +35,14 @@
   // what the screen shows (the PDF keeps everything): b = birth years, dead = people who passed away
   let SHOW = { b: true, dead: 'pdf' };  // dead: 'pdf' the PDF's lines, 'on' «متوفي» beside the name, 'off' nothing
   const isDead = n => !!(n.x || n.d);
+  // «اعرض»: mothers (pills over the kids, «امه …» lines) and husbands/wives («زوجته …» / «زوجها …» lines)
+  const momLine = t => /^(✍\s*)?(امه|امها|امهم|أمه|أمها|أمهم|والدت)/.test(String(t).trim());
+  const spLine = t => /^(✍\s*)?(زوج|ازواج|تزوج)/.test(String(t).trim());
+  const lineOk = t => !(SHOW.moms === false && momLine(t)) && !(SHOW.sp === false && spLine(t));
+  function labelOk(l) {
+    if (/^✍?\s*(ابو|أبو|والد)/.test(l)) return true;
+    return /زوجته/.test(l) ? SHOW.sp !== false : SHOW.moms !== false;
+  }
   function setHideF(on) { HIDE_F = !!on; }
   const womanLine = t => /^(✍\s*)?(زوج|ازواج|امه|امها|امهم|أمه|أمها|أمهم|والدت)/.test(String(t).trim());
   // «متوفي» goes on its own small, light line under the name (so the drawing keeps its width)
@@ -50,10 +58,10 @@
       const lone = (n.groups || []).filter(g => g.label && /^(✍\s*)?زوجته/.test(g.label) && !(g.kids || []).length);
       if (lone.length) n = Object.assign({}, n, { groups: n.groups.filter(g => lone.indexOf(g) < 0), notes: (n.notes || []).concat(lone.map(g => g.label)) });
       const f = n.g === 'f', hide = HIDE_F && f;
-      const notes = hide ? [] : (SHOW.dead === 'on' && isDead(n) ? [DEAD + (f ? 'متوفية' : 'متوفي')] : []).concat((n.notes || []).filter(t => !(HIDE_F && womanLine(t))), lifeLine(n) ? [lifeLine(n)] : []);
+      const notes = hide ? [] : (SHOW.dead === 'on' && isDead(n) ? [DEAD + (f ? 'متوفية' : 'متوفي')] : []).concat((n.notes || []).filter(t => !(HIDE_F && womanLine(t)) && lineOk(t)), lifeLine(n) ? [lifeLine(n)] : []);
       return { i: n.i, name: hide ? '' : String(n.name || ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),
         notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, sgNew: !!n.sgNew, sgEd: !!n.sgEd, sgDel: !!n.sgDel, me: !!n.me, vf: !!n.vf, hidden: hide,
-        groups: (n.groups || []).map(g => ({ label: g.label ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : (/^✍/.test(g.label) ? '✍' : '') + (/زوجته/.test(g.label) ? 'زوجته' : 'امهم')) : g.label) : null, kids: (function (ks) { return byAge(ks, ks.map(cp)); })((g.kids || []).filter(k => !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length)))) })) };
+        groups: (n.groups || []).map(g => ({ label: g.label && labelOk(g.label) ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : (/^✍/.test(g.label) ? '✍' : '') + (/زوجته/.test(g.label) ? 'زوجته' : 'امهم')) : g.label) : null, kids: (function (ks) { return byAge(ks, ks.map(cp)); })((g.kids || []).filter(k => !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length)))) })) };
     };
     return (roots || []).map(cp);
   }
@@ -364,7 +372,7 @@
   function screenSVG(roots, level, fit, opt) {
     opt = opt || {};
     const keepF = HIDE_F, keepS = SHOW;
-    HIDE_F = !!opt.hideF; SHOW = { b: opt.births !== false, dead: opt.dead ? 'on' : 'off', dropF: !!opt.dropF };
+    HIDE_F = !!opt.hideF; SHOW = { b: opt.births !== false, dead: opt.dead ? 'on' : 'off', dropF: !!opt.dropF, moms: opt.moms !== false, sp: opt.sp !== false };
     try { return screenSVG0(roots, level, fit); } finally { HIDE_F = keepF; SHOW = keepS; }
   }
   function screenSVG0(roots, level, fit) {

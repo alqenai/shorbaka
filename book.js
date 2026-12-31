@@ -202,12 +202,12 @@
   }
   /* ---------- «اعرض»: births, women, the dead (kept on this device) ---------- */
   var SHOWKEY = 'shorbaka.book.show2';
-  st.show = (function () { try { return Object.assign({ b: false, f: true, dead: false }, JSON.parse(localStorage.getItem(SHOWKEY) || '{}')); } catch (e) { return { b: false, f: true, dead: false }; } })();
-  function viewOpt() { return { hideF: st.hideF || !st.show.f, dropF: !st.show.f, births: st.show.b, dead: true }; }
+  st.show = (function () { try { return Object.assign({ b: false, f: true, m: true, s: true }, JSON.parse(localStorage.getItem(SHOWKEY) || '{}')); } catch (e) { return { b: false, f: true, m: true, s: true }; } })();
+  function viewOpt() { return { hideF: st.hideF || !st.show.f, dropF: !st.show.f, births: st.show.b, dead: true, moms: st.show.m !== false, sp: st.show.s !== false }; }
   function showOpts() {
     var box = $('t-show'); box.textContent = '';
     box.appendChild(el('span', 'lb', 'اعرض'));
-    [['b', 'المواليد'], ['f', 'النساء']].forEach(function (o) {
+    [['b', 'المواليد'], ['f', 'النساء'], ['m', 'الأمهات'], ['s', 'الأزواج والزوجات']].forEach(function (o) {
       if (o[0] === 'f' && st.hideF) return;  // a link without the girls' names never shows them
       var b = el('button', '', o[1]); b.type = 'button';
       b.setAttribute('aria-pressed', String(!!st.show[o[0]]));

@@ -300,8 +300,9 @@
       });
       add('✏️ عدّل الاسم، الميلاد، الوفاة', 'line', function () { need(function () { editForm(n); }); });
       add('＋ ضيف ولد أو بنت', 'line', function () { need(function () { kidForm(n); }); });
-      var moms = (n.groups || []).filter(function (g) { return g.label; }).map(function (g) { return g.label; });
-      if (moms.length) add('✏️ عدّل أو شيل اسم الأم', 'line', function () { need(function () { momForm(n, moms[0]); }); });
+      var moms = (n.groups || []).filter(function (g) { return g.label; }).map(function (g) { return g.label; })
+        .concat((n.notes || []).filter(function (t) { return /^زوجته\s/.test(t); }).map(function (t) { return 'N:' + t; }));
+      if (moms.length) add(n.g === 'f' ? '✏️ عدّل أو شيل اسم الأب' : '✏️ عدّل أو شيل اسم الأم أو الزوجة', 'line', function () { need(function () { momForm(n, moms[0]); }); });
       else if (w.mother && w.up) add('✏️ عدّل أو شيل اسم أمه', 'line', function () { need(function () { momForm(w.up, (w.up.groups || []).filter(function (g) { return (g.kids || []).indexOf(n) >= 0; })[0].label); }); });
       if (n.g !== 'f') add('＋ ضيف زوجة', 'line', function () { need(function () { wifeForm(n); }); });
       if (st.tree.roots.indexOf(n) >= 0) add(n.g === 'f' ? '＋ ضيف أبوها' : '＋ ضيف أبوه', 'line', function () { need(function () { dadForm(n); }); });
@@ -436,19 +437,20 @@
     }, send);
   }
   function momForm(n, pick) {
-    var labels = (n.groups || []).filter(function (g) { return g.label; }).map(function (g) { return g.label; });
-    formSheet('اسم الأم تحت «' + n.name + '»', function (f) {
+    var labels = (n.groups || []).filter(function (g) { return g.label; }).map(function (g) { return g.label; })
+      .concat((n.notes || []).filter(function (t) { return /^زوجته\s/.test(t); }).map(function (t) { return 'N:' + t; }));
+    formSheet((n.g === 'f' ? 'اسم الأب' : 'الأم والزوجة') + ' تحت «' + n.name + '»', function (f) {
       var sel = null;
       if (labels.length > 1) {
         sel = field(f, 'أي وحدة؟', el('select'));
-        labels.forEach(function (l) { var o = el('option', '', l.replace(/^✍\s*/, '')); o.value = l; if (l === pick) o.selected = true; sel.appendChild(o); });
+        labels.forEach(function (l) { var o = el('option', '', l.replace(/^N:/, '').replace(/^✍\s*/, '')); o.value = l; if (l === pick) o.selected = true; sel.appendChild(o); });
       }
       var cur = function () { return sel ? sel.value : pick || labels[0]; };
-      var bareOf = function (l) { return String(l || '').replace(/^✍\s*/, '').replace(/^(امهم|أمهم|امه|امها|زوجته|ابوهم|أبوهم|والدهم)\s+/, ''); };
+      var bareOf = function (l) { return String(l || '').replace(/^N:/, '').replace(/^✍\s*/, '').replace(/^(امهم|أمهم|امه|امها|زوجته|ابوهم|أبوهم|والدهم)\s+/, ''); };
       var name = field(f, 'الاسم الصحيح', input(bareOf(cur()), ''));
       if (sel) sel.onchange = function () { name.value = bareOf(sel.value); };
       var tog = el('label', 'tog'), x = el('input'); x.type = 'checkbox';
-      tog.appendChild(document.createTextNode('شيل اسم الأم (العيال يبقون)')); tog.appendChild(x); f.appendChild(tog);
+      tog.appendChild(document.createTextNode('شيله (العيال يبقون)')); tog.appendChild(x); f.appendChild(tog);
       x.onchange = function () { name.disabled = x.checked; };
       return function () {
         var l = cur(), nm = x.checked ? '' : need1(name.value, 'الاسم').trim();

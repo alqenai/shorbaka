@@ -54,7 +54,7 @@
     var R = D(), C = R.C, meta = book.meta || {}, out = [];
     var title = meta.title || '', by = meta.byline || '';
     var fam = trees[0] ? trees[0].fam : '';
-    var famLine = (/^صفحات/.test(fam) ? '' : 'عائلة ') + fam;
+    var famOf = function (f) { return (/^صفحات/.test(f) ? '' : 'عائلة ') + f; }, famLine = opts.all ? title : famOf(fam);
     // cover
     (function () {
       var o = opts.orient === 'port' ? 'port' : 'land', P = R.PAGE[o], dy = (P.h - 595) / 2;
@@ -62,7 +62,7 @@
         '<rect x="20" y="20" width="' + (P.w - 40) + '" height="' + (P.h - 40) + '" rx="16" fill="none" stroke="#E9C46A" stroke-opacity="0.45" stroke-width="1.2"/>' +
         '<g transform="translate(0,' + dy + ')">' +
         '<g transform="translate(' + (P.w / 2 - 40) + ',150)">' + A.dark.replace('<svg ', '<svg width="80" height="50" ') + '</g>' +
-        '<text x="' + P.w / 2 + '" y="236" font-size="15" font-weight="500" fill="#E9C46A" text-anchor="middle" direction="rtl">' + esc(title) + '</text>' +
+        (opts.all ? '' : '<text x="' + P.w / 2 + '" y="236" font-size="15" font-weight="500" fill="#E9C46A" text-anchor="middle" direction="rtl">' + esc(title) + '</text>') +
         '<text x="' + P.w / 2 + '" y="300" font-size="' + (o === 'port' ? 36 : 44) + '" font-weight="700" fill="#F4EFE6" text-anchor="middle" direction="rtl">' + esc(famLine) + '</text>' +
         (by ? '<text x="' + P.w / 2 + '" y="338" font-size="12" fill="#9DB2C8" text-anchor="middle" direction="rtl">جمع المعلومات: ' + esc(by) + '</text>' : '') +
         '</g>' +
@@ -81,7 +81,7 @@
     var walkFix = function (n) { if (n.stubText) n.stubText = fix(n.stubText); n.groups.forEach(function (g) { g.kids.forEach(walkFix); }); };
     pages.forEach(function (p) { p.roots.forEach(walkFix); });
 
-    function frame(P, no, src, url, srcShort) {
+    function frame(P, no, src, url, srcShort, famLine) {
       var g = '<rect x="20" y="20" width="' + (P.w - 40) + '" height="' + (P.h - 40) + '" rx="16" fill="none" stroke="' + C.frame + '" stroke-width="1.2"/>';
       var bt = title, bw = R.tw(bt, 9.5, 700);
       g += '<rect x="' + (P.w - 58 - bw - 24) + '" y="11" width="' + (bw + 34) + '" height="18" fill="#fff"/>' +
@@ -125,10 +125,11 @@
       var notes = (!p.cont && !opts.hideF && t.notes && t.notes.length) ? t.notes.map(function (n) { var hw = n.charAt(0) === '✍'; return { hw: hw, t: hw ? n.slice(1).trim() + ' (بخط اليد)' : n }; }) : [];
       var tv = R.treeSVG(p, notes.length ? function (pw) { return notes.reduce(function (a, r) { return a + para(r.t, 0, 0, pw - 90, 8.3, '#000', 1.45).h; }, 0) + 22; } : null);
       var P = R.PAGE[tv.o];
-      var head = p.cont ? (p.cont.name ? 'ذرية ' + p.cont.name : 'تكملة') : (p.roots.length === 1 && p.roots[0].name ? p.roots[0].name : famLine);
+      var head = (function (famLine) { return p.cont ? (p.cont.name ? 'ذرية ' + p.cont.name : 'تكملة') : (p.roots.length === 1 && p.roots[0].name ? p.roots[0].name : famLine); })(famOf(t.fam));
       var src = t.src ? 'الصفحة ' + t.src + ' في الملف الأصلي' + (t.label ? ' ' + t.label : '') : '';
       var url = opts.url ? opts.url(t) : null;
-      var body = frame(P, p.no, src, url, t.src && t.label ? 'الصفحة ' + t.src + ' في الملف الأصلي' : '') +
+      var famLine = famOf(t.fam);
+      var body = frame(P, p.no, src, url, t.src && t.label ? 'الصفحة ' + t.src + ' في الملف الأصلي' : '', famLine) +
         '<text x="' + P.w / 2 + '" y="' + (p.cont ? 58 : 64) + '" font-size="17" font-weight="700" fill="' + C.navy + '" text-anchor="middle" direction="rtl">' + esc(head) + '</text>' +
         (p.cont ? '<text x="' + P.w / 2 + '" y="77" font-size="9.5" font-weight="500" fill="' + C.gold + '" text-anchor="middle" direction="rtl">' + esc('تكملة من شجرة ' + (p.roots[0] && opts.hideF && t.roots[0] && t.roots[0].g === 'f' ? famLine : (t.roots[0] ? t.roots[0].name : ''))) + '</text>' : '') + tv.body;
       if (notes.length) {
@@ -218,7 +219,7 @@
           return next();
         });
       };
-      return next().then(function () { return pdfOf(done, (book.meta && book.meta.title || '') + ' · ' + (trees[0] ? trees[0].fam : '')); });
+      return next().then(function () { return pdfOf(done, (book.meta && book.meta.title || '') + (opts.all ? '' : ' · ' + (trees[0] ? trees[0].fam : ''))); });
     });
   }
 

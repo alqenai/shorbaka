@@ -173,6 +173,10 @@
     $('t-title').textContent = treeTitle(t);
     var lab = t.label && /[\u0600-\u06FF]/.test(t.label) ? ' ' + t.label : '';
     $('t-src').textContent = t.src ? 'الصفحة ' + t.src + ' في الملف الأصلي' + lab : '';
+    // the legend shows «بخط اليد» and «مو واضح» only when this tree still has such names
+    var hasHw = false, hasUnc = false;
+    OPS.walk(t.roots, function (n) { if (n.hw) hasHw = true; if (/[؟?]/.test(n.name || '')) hasUnc = true; });
+    $('lg-hw').hidden = !hasHw; $('lg-unc').hidden = !hasUnc;
     var meta0 = st.book.meta || {}, pg = parseInt(t.src, 10);
     $('t-orig').hidden = !(meta0.original && pg > 0);
     $('t-orig').onclick = function () { origPage(pg); };

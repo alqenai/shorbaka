@@ -178,7 +178,7 @@
   function nodeSVG(n) { return n.hidden ? '<g>' + nodeInner(n) + '</g>' : `<g class="nd" data-i="${esc(n.i || '')}">` + nodeInner(n) + '</g>'; }
   function halo(cx, cy, n) {
     if (n.hl) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5}" fill="${C.unc}" opacity="0.9"/>`;
-    if (n.fresh) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5}" fill="#CFF3EF"/>`;
+    if (n.fresh) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5}" fill="#FFD9D3"/>`;
     return '';
   }
   function nodeInner(n) {

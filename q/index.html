@@ -127,6 +127,18 @@
     .nav small { font-size: .74rem; color: var(--soft); }
     .nav b { font-size: .9rem; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .nav button:disabled { visibility: hidden; }
+    .sugg { margin-top: 12px; background: #FFF6F4; border-radius: 20px; box-shadow: 0 0 0 1px #F7D3CD; padding: 14px; }
+    .sugg h3 { font-size: .9rem; color: #B6483E; margin-bottom: 8px; }
+    .sugg .sg { background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px #F3E1DD; padding: 10px 12px; margin-top: 8px; }
+    .sugg .sg b { display: block; font-size: .92rem; } .sugg .sg small { color: var(--soft); font-size: .76rem; }
+    .sugg .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; font-size: .82rem; line-height: 1.7; }
+    .sugg .cmp div { border-radius: 10px; padding: 6px 9px; } .sugg .cmp i { display: block; font-style: normal; font-size: .7rem; color: var(--soft); }
+    .sugg .was { background: #F4F6F8; color: var(--slate); text-decoration: line-through; text-decoration-color: rgba(108,128,150,.5); } .sugg .was i { text-decoration: none; }
+    .sugg .now { background: #E3F6F4; color: #12786F; font-weight: 600; }
+    .sugg .nt { font-size: .8rem; color: var(--slate); margin-top: 6px; }
+    .sugg .act { display: flex; gap: 6px; margin-top: 10px; }
+    .sugg .act button { flex: 1; border: 0; border-radius: 10px; padding: 9px; font-weight: 700; font-size: .84rem; }
+    .sugg .y { background: var(--teal); color: #fff; } .sugg .n { background: #F4F6F8; color: #B6483E; } .sugg .w { background: #fff; color: var(--navy); box-shadow: inset 0 0 0 1px var(--line); flex: none !important; padding: 9px 14px !important; }
     .dim { position: fixed; inset: 0; background: rgba(14, 42, 71, .35); z-index: 40; }
     .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px rgba(14, 42, 71, .2); padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); max-height: 88vh; overflow-y: auto; max-width: 620px; margin: 0 auto; }
     .grab { width: 40px; height: 4px; border-radius: 2px; background: #D5DBE2; margin: 0 auto 12px; }
@@ -201,6 +213,7 @@
         </div>
         <div class="trees" id="t-trees"></div>
       </div>
+      <div class="sugg" id="t-sugg" hidden></div>
       <div class="stage">
         <div class="canvas" id="t-canvas"><div id="t-svg"></div></div>
         <div class="tools">
@@ -230,9 +243,9 @@
 
   <script src="/vendor/qrcode-generator-2.0.4.js"></script>
   <script src="/account.js?v=15"></script>
-  <script src="/book-draw.js?v=3"></script>
-  <script src="/book-review.js?v=3"></script>
+  <script src="/book-draw.js?v=4"></script>
+  <script src="/book-review.js?v=4"></script>
   <script src="/book-pdf.js?v=2"></script>
-  <script src="/book.js?v=5"></script>
+  <script src="/book.js?v=6"></script>
 </body>
 </html>

@@ -342,6 +342,7 @@
       if (moms.length) add(n.g === 'f' ? '✏️ عدّل أو شيل اسم الأب' : '✏️ عدّل أو شيل اسم الأم أو الزوجة', 'line', function () { need(function () { momForm(n, moms[0]); }); });
       if (w.up && w.up.g !== 'f') add(w.mother ? '👩 غيّر أمه / أمها' : '👩 حدد أمه / أمها', 'line', function () { need(function () { kidMomForm(n, w.up, w.mother); }); });
       if (n.g !== 'f') add('＋ ضيف زوجة', 'line', function () { need(function () { wifeForm(n); }); });
+      if (n.g === 'f') { var hl = (n.notes || []).filter(function (t) { return /^(✍\s*)?زوجها\s/.test(t); })[0]; add(hl ? '✏️ عدّل أو شيل اسم زوجها' : '＋ ضيف زوجها', 'line', function () { need(function () { husbandForm(n, hl); }); }); }
       if (st.tree.roots.indexOf(n) >= 0) add(n.g === 'f' ? '＋ ضيف أبوها' : '＋ ضيف أبوه', 'line', function () { need(function () { dadForm(n); }); });
       add('🗑 شيل هالاسم (مضاف غلط)', 'soft', function () { need(function () { removeForm(n); }); });
       add('💬 ملاحظة ثانية', 'soft', function () { need(function () { noteForm(n); }); });
@@ -445,6 +446,23 @@
         var was = snapshot(n);
         var same = function (o) { return JSON.stringify([o.name, o.notes || [], o.b || '', o.d || '', !!(o.x || o.d)]); };
         if (same(was) === same(set)) throw new Error('ما تغيّر شي');
+        return { t: 'edit', i: n.i, was: was, set: set };
+      };
+    }, send);
+  }
+  // her husband is a line «زوجها …» under her name: change it, take it away, or add one
+  function husbandForm(n, line) {
+    var bare = line ? line.replace(/^✍\s*/, '').replace(/^زوجها\s+/, '') : '';
+    formSheet(line ? 'زوج «' + n.name + '»' : 'ضيف زوج «' + n.name + '»', function (f) {
+      var nm = field(f, 'اسم زوجها', input(bare, ''));
+      if (line) f.appendChild(el('p', 'sub', 'إذا تبي تشيله، امسح الاسم وأرسل.'));
+      return function () {
+        var v = nm.value.trim();
+        if (!line && !v) throw new Error('اكتب اسم زوجها');
+        if (line && v === bare) throw new Error('ما تغيّر شي');
+        var notes = (n.notes || []).slice(), j = line ? notes.indexOf(line) : -1;
+        if (j >= 0) { if (v) notes[j] = (/^✍/.test(line) ? '✍ ' : '') + 'زوجها ' + v; else notes.splice(j, 1); } else notes.push('زوجها ' + v);
+        var was = snapshot(n), set = Object.assign({}, was, { notes: notes });
         return { t: 'edit', i: n.i, was: was, set: set };
       };
     }, send);

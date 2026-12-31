@@ -187,8 +187,8 @@
     window.scrollTo(0, 0);
   }
   /* ---------- «اعرض»: births, women, the dead (kept on this device) ---------- */
-  var SHOWKEY = 'shorbaka.book.show';
-  st.show = (function () { try { return Object.assign({ b: false, f: true, dead: true }, JSON.parse(localStorage.getItem(SHOWKEY) || '{}')); } catch (e) { return { b: false, f: true, dead: true }; } })();
+  var SHOWKEY = 'shorbaka.book.show2';
+  st.show = (function () { try { return Object.assign({ b: false, f: true, dead: false }, JSON.parse(localStorage.getItem(SHOWKEY) || '{}')); } catch (e) { return { b: false, f: true, dead: false }; } })();
   function viewOpt() { return { hideF: st.hideF || !st.show.f, dropF: !st.show.f, births: st.show.b, dead: st.show.dead }; }
   function showOpts() {
     var box = $('t-show'); box.textContent = '';
@@ -449,6 +449,37 @@
       return function () { return { t: 'dad', i: n.i, of_name: n.name, p: Object.assign({ name: need1(name.value, 'اسمه').trim(), g: 'm' }, life()) }; };
     }, send);
   }
+  /* ---------- «تعديلاتي»: what I sent and where it stands ---------- */
+  function mine() {
+    openSheet(function (b) {
+      b.appendChild(el('h2', '', 'تعديلاتي'));
+      var box = el('div', 'mine'); box.textContent = 'لحظة…'; b.appendChild(box);
+      var x = el('button', 'big soft', 'سكّر'); x.type = 'button'; x.style.marginTop = '12px'; x.onclick = closeSheet; b.appendChild(x);
+      rpc('book_mine', { p_code: st.code }).then(function (rows) {
+        box.textContent = '';
+        rows = rows || [];
+        if (!rows.length) { box.appendChild(el('p', 'sub', 'ما سويت أي تعديل للحين. اضغط على أي اسم بالشجرة علشان تعدله أو تضيف.')); return; }
+        var n = { wait: 0, yes: 0, no: 0, saved: 0 };
+        rows.forEach(function (r) { n[r.status] = (n[r.status] || 0) + 1; });
+        var sum = el('div', 'msum');
+        [['wait', 'قيد المراجعة'], ['yes', 'انقبلت'], ['no', 'انرفضت'], ['saved', 'انحفظت']].forEach(function (k) { if (n[k[0]]) sum.appendChild(el('span', 'st ' + k[0], n[k[0]] + ' ' + k[1])); });
+        box.appendChild(sum);
+        rows.forEach(function (r) {
+          var t = st.book.trees.filter(function (x) { return x.id === r.tree; })[0];
+          var row = el('button', 'mrow'); row.type = 'button';
+          var title = r.kind === 'h' ? r.what : OPS.describe(r.op || {}).title;
+          var top = el('div', 'mt'); top.appendChild(el('b', '', title));
+          var lab = { wait: '⏳ قيد المراجعة', yes: '✓ انقبل', no: '✕ انرفض', saved: '✓ انحفظ' }[r.status] || r.status;
+          top.appendChild(el('span', 'st ' + r.status, lab)); row.appendChild(top);
+          row.appendChild(el('small', '', famLabel(r.fam) + (t ? ' · ' + treeTitle(t) : '') + ' · ' + new Date(r.at).toLocaleDateString('en-GB')));
+          if (r.note) row.appendChild(el('small', 'nt', 'ملاحظتك: ' + r.note));
+          row.onclick = function () { var id = r.op && (r.op.i || r.op.of); go('#' + base() + '/t/' + r.tree + (id && r.status !== 'no' ? '/' + id : '')); };
+          box.appendChild(row);
+        });
+      }).catch(function () { box.textContent = 'ما قدرنا نجيب تعديلاتك، جرّب مرة ثانية.'; });
+    });
+  }
+
   /* ---------- «هذا أنا» ---------- */
   function loadMe() {
     if (!signedIn()) { st.me = null; meUI(); return; }
@@ -634,6 +665,7 @@
     var u = A && A.user && A.user();
     $('bar-in').hidden = !!u || !(A && A.on());
     $('bar-me').hidden = !u;
+    $('bar-mine').hidden = !u;
     if (u) $('bar-me').textContent = u.first || u.name || u.email.split('@')[0];
   }
 
@@ -642,6 +674,7 @@
   $('t-back').onclick = function () { go('#' + base()); };
   $('r-back').onclick = function () { history.length > 1 ? history.back() : go('#' + base()); };
   $('bar-review').onclick = function () { go('#' + base() + '/review'); };
+  $('bar-mine').onclick = function () { if (st.book) mine(); };
   $('bar-in').onclick = function () { signIn(function () { closeSheet(); }); };
   $('t-share').onclick = function () {
     openSheet(function (b) {

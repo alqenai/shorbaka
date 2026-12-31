@@ -7,6 +7,7 @@
      { t: 'wife', of, of_name, name }   a wife (a pill «زوجته …» under him)
      { t: 'note', i, of_name }   just words for the admins (the suggestion's note)
      { t: 'dad', i, of_name, p: {name, b, d, x} }   a father above a top name of the tree
+     { t: 'me', i, of_name }   «هذا أنا»: the sender says they are this person (agreeing changes no tree)
      { t: 'remove', i, of_name, was: {name, ...}, under: N }   take a wrongly added person out, with everyone under them */
 (function (root) {
   'use strict';
@@ -32,7 +33,7 @@
   // A copy of the tree with op done to it; throws when the person it is about isn't there any more.
   function apply(roots, op) {
     var out = JSON.parse(JSON.stringify(roots || []));
-    if (op.t === 'note') return out;
+    if (op.t === 'note' || op.t === 'me') return out;
     if (op.t === 'dad') {
       var top = out.findIndex(function (r) { return r.i === op.i; });
       if (top < 0) throw new Error('missing');
@@ -106,6 +107,7 @@
       return { title: 'إضافة ' + under, before: ['—'], after: lines(op.p).concat(m ? [m] : []) };
     }
     if (op.t === 'wife') return { title: 'إضافة زوجة لـ«' + (op.of_name || '') + '»', before: ['—'], after: ['زوجته ' + (op.name || '')] };
+    if (op.t === 'me') return { title: 'يقول «هذا أنا»: ' + (op.of_name || ''), before: [], after: [] };
     if (op.t === 'dad') return { title: 'إضافة أبو لـ«' + (op.of_name || '') + '»', before: ['—'], after: lines(op.p).concat(['أبو ' + (op.of_name || '')]) };
     if (op.t === 'remove') return { title: 'شيل «' + (op.of_name || '') + '» من الشجرة', before: lines(op.was).concat(op.under ? ['وتحته ' + op.under + ' اسم'] : []), after: ['ينشال من الشجرة' + (op.under ? ' مع اللي تحته' : '')] };
     return { title: 'ملاحظة' + (op.of_name ? ' عن «' + op.of_name + '»' : ''), before: [], after: [] };
@@ -173,13 +175,13 @@
             cmp.appendChild(a); cmp.appendChild(b); c.appendChild(cmp);
           }
           if (r.note) c.appendChild(el('div', 'bk-note', 'ملاحظته: ' + r.note));
-          var act = el('div', 'bk-act'), yes = el('button', 'bk-yes', r.op && r.op.t === 'note' ? '✓ تم' : '✓ موافق'), no = el('button', 'bk-no', '✕ رفض');
+          var act = el('div', 'bk-act'), yes = el('button', 'bk-yes', r.op && r.op.t === 'note' ? '✓ تم' : r.op && r.op.t === 'me' ? '✓ صح، هذا هو' : '✓ موافق'), no = el('button', 'bk-no', '✕ رفض');
           yes.type = no.type = 'button';
           var err = el('div', 'bk-err');
           yes.onclick = function () {
             yes.disabled = no.disabled = true; err.textContent = '';
             Promise.resolve(o.book()).then(function (book) {
-              if (r.op.t === 'note') return o.rpc('book_decide', { p_sid: r.id, p_yes: true });
+              if (r.op.t === 'note' || r.op.t === 'me') return o.rpc('book_decide', { p_sid: r.id, p_yes: true });
               var t = treeOf(book, r.tree), roots;
               if (!t) throw new Error('missing');
               // always on the tree as it is now in the database, never on the copy loaded earlier

@@ -74,6 +74,7 @@
       $('bar-title').textContent = b.meta && b.meta.title || 'شجرة العائلة';
       $('bar-review').hidden = !b.admin;
       if (b.admin) countWaiting();
+      loadMe();
       route();
     }).catch(function (e) { view('v-fail'); if (root.console) console.warn(e); });
   }
@@ -212,10 +213,10 @@
   function draw() {
     var t = st.tree, roots = t.roots;
     fitStage();
-    var mk = st.book.admin ? marks() : {};
-    if (st.focus || Object.keys(mk).length) {
+    var mk = st.book.admin ? marks() : {}, mine = st.me && st.me.tree === t.id ? st.me.i : null;
+    if (st.focus || mine || Object.keys(mk).length) {
       roots = JSON.parse(JSON.stringify(roots));
-      OPS.walk(roots, function (n) { if (mk[n.i]) n.fresh = true; });
+      OPS.walk(roots, function (n) { if (mk[n.i]) n.fresh = true; if (n.i === mine) n.me = true; });
       var f = st.focus && OPS.find(roots, st.focus); if (f) f.hl = true;
     }
     var cv = $('t-canvas'), fw = cv.clientWidth - 24, fh = cv.clientHeight - 76, box = $('t-svg');
@@ -300,6 +301,9 @@
       if (st.tree.roots.indexOf(n) >= 0) add(n.g === 'f' ? '＋ ضيف أبوها' : '＋ ضيف أبوه', 'line', function () { need(function () { dadForm(n); }); });
       add('🗑 شيل هالاسم (مضاف غلط)', 'soft', function () { need(function () { removeForm(n); }); });
       add('💬 ملاحظة ثانية', 'soft', function () { need(function () { noteForm(n); }); });
+      var isMe = st.me && st.me.tree === st.tree.id && st.me.i === n.i;
+      if (isMe) b.appendChild(el('p', 'meis', st.me.status === 'yes' ? '📍 هذا أنت' : '⏳ قلت «هذا أنا»، ينتظر موافقة المشرف'));
+      else if (!st.me) add('🙋 هذا أنا', 'line', function () { need(function () { if (st.me) { closeSheet(); toast('اخترت اسمك قبل'); } else meForm(n); }); });
       add('🔗 شارك هالشخص', 'sand', function () { share(link(st.tree.id, n.i), n.name); });
       b.appendChild(s);
       if (!signedIn()) b.appendChild(el('p', 'small', 'للتعديل والإضافة لازم تسجل دخول (قوقل أو إيميل)، علشان نعرف منو اقترح.'));
@@ -344,7 +348,7 @@
     var keep = st.tree && st.tree.id;
     rpc('book_open', { p_code: st.code }).then(function (bk) {
       if (bk) { st.book.admin = bk.admin; st.book.owner = bk.owner; $('bar-review').hidden = !bk.admin; if (bk.admin) countWaiting(); }
-      meChip();
+      meChip(); loadMe();
       if (keep) after(); else closeSheet();
     });
   }
@@ -436,6 +440,34 @@
       return function () { return { t: 'dad', i: n.i, of_name: n.name, p: Object.assign({ name: need1(name.value, 'اسمه').trim(), g: 'm' }, life()) }; };
     }, send);
   }
+  /* ---------- «هذا أنا» ---------- */
+  function loadMe() {
+    if (!signedIn()) { st.me = null; meUI(); return; }
+    rpc('book_me', { p_code: st.code }).then(function (r) { st.me = r && r.tree ? r : null; meUI(); }).catch(function () {});
+  }
+  function meUI() {
+    [$('h-me'), $('t-me')].forEach(function (b) {
+      b.hidden = !st.me;
+      if (!st.me) return;
+      b.textContent = st.me.status === 'yes' ? '📍 وين أنا؟' : '⏳ «هذا أنا» ينتظر الموافقة';
+      b.onclick = function () { go('#' + base() + '/t/' + st.me.tree + '/' + st.me.i); };
+    });
+    if (!$('v-tree').hidden && st.tree) draw();
+  }
+  function meForm(n) {
+    formSheet('«' + n.name + '» هذا أنت؟', function (f) {
+      f.appendChild(el('p', 'sub', 'يوصل للمشرفين يتأكدون، وبعدها يطلع لك مكانك بالشجرة على طول. تقدر تختار اسم واحد بس.'));
+      return function () { return { t: 'me', i: n.i, of_name: n.name }; };
+    }, function (op, note) {
+      return rpc('book_suggest', { p_code: st.code, p_tree: st.tree.id, p_op: op, p_note: note || '' }).then(function (r) {
+        if (r && r.error) { var e = new Error(r.error); e.say = r.error === 'wait' ? 'أرسلت وايد، جرّب بعد ساعة.' : 'ما ضبط، جرّب مرة ثانية.'; throw e; }
+        return st.book.admin && r && r.ok ? rpc('book_decide', { p_sid: r.ok, p_yes: true }) : null;
+      }).then(function () {
+        closeSheet(); toast(st.book.admin ? 'تم ✓ هذا أنت' : 'وصل للمشرفين ✓'); loadMe(); if (st.book.admin) countWaiting();
+      });
+    });
+  }
+
   function removeForm(n) {
     var under = -1; OPS.walk([n], function () { under++; });
     if (st.tree.roots.length === 1 && st.tree.roots[0] === n) { toast('هذا أول اسم بالشجرة، ما ينشال'); return; }
@@ -476,7 +508,7 @@
         cmp.appendChild(a); cmp.appendChild(b); c.appendChild(cmp);
       }
       if (r.note) c.appendChild(el('p', 'nt', 'ملاحظته: ' + r.note));
-      var act = el('div', 'act'), yes = el('button', 'y', r.op && r.op.t === 'note' ? '✓ تم' : '✓ موافق'), no = el('button', 'n', '✕ رفض'), where_ = el('button', 'w', 'وينه؟'), err = el('p', 'err');
+      var act = el('div', 'act'), yes = el('button', 'y', r.op && r.op.t === 'note' ? '✓ تم' : r.op && r.op.t === 'me' ? '✓ صح، هذا هو' : '✓ موافق'), no = el('button', 'n', '✕ رفض'), where_ = el('button', 'w', 'وينه؟'), err = el('p', 'err');
       yes.type = no.type = where_.type = 'button';
       var id = r.op && (r.op.i || r.op.of);
       where_.onclick = function () { st.focus = id; st.zoom = null; draw(); };
@@ -484,11 +516,11 @@
       yes.onclick = function () {
         yes.disabled = no.disabled = true; err.textContent = '';
         var t = st.tree, roots;
-        var job = r.op.t === 'note' ? rpc('book_decide', { p_sid: r.id, p_yes: true }) : latest(t).then(function () {
+        var job = r.op.t === 'note' || r.op.t === 'me' ? rpc('book_decide', { p_sid: r.id, p_yes: true }) : latest(t).then(function () {
           roots = OPS.apply(t.roots, r.op);
           return rpc('book_save', { p_tree: t.id, p_roots: roots, p_what: d.title + ' (اقتراح ' + (r.from || '') + ')', p_sid: r.id }).then(function () { t.roots = roots; });
         });
-        job.then(function () { toast(r.op.t === 'note' ? 'تم ✓' : 'انضاف للشجرة ✓'); countWaiting(); })
+        job.then(function () { toast(r.op.t === 'note' || r.op.t === 'me' ? 'تم ✓' : 'انضاف للشجرة ✓'); countWaiting(); })
           .catch(function (e) { yes.disabled = no.disabled = false; err.textContent = e && e.message === 'missing' ? 'الشخص اللي يتكلم عنه ما عاد موجود بالشجرة. ارفضه أو عدّل بنفسك.' : 'ما ضبط، جرّب مرة ثانية.'; });
       };
       no.onclick = function () {

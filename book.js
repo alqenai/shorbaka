@@ -112,17 +112,28 @@
     var orig = $('h-original');
     orig.hidden = !meta.original || !b.admin;  // whole-book files: admins only (people take their family or tree)
     if (meta.original) {
-      orig.href = URL_ + '/storage/v1/object/public/book/' + encodeURIComponent(meta.original) + '?download=' + encodeURIComponent((meta.title || 'original') + '.pdf');
       $('h-original-t').textContent = 'نزّل الملف الأصلي';
+      orig.onclick = function (e) {
+        e.preventDefault();
+        origFile().then(function (buf) {
+          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'application/pdf' }));
+          a.download = (meta.title || 'original') + '.pdf'; document.body.appendChild(a); a.click(); a.remove();
+        }).catch(function () { toast('ما قدرنا ننزل الملف'); });
+      };
     }
     $('h-updated').hidden = !b.trees.length || !b.admin;
     // the original file's introduction (kept in the database with the book, never in the code)
     var intro = meta.intro || [], it = $('h-intro-t'); it.textContent = '';
     $('h-intro').hidden = !intro.length;
+    $('h-intro-h').textContent = 'مقدمة ' + (meta.title || 'الملف');
     intro.forEach(function (t) {
       var hw = /^✍/.test(t), x = hw ? t.replace(/^✍\s*/, '') + ' (بخط اليد)' : t;
       it.appendChild(el('p', /^\{/.test(t) ? 'ayah' : hw ? 'hw' : /^والحمد لله/.test(t) ? 'sig' : '', x));
     });
+    if (intro.length && meta.original) {
+      var ob = el('button', 'orig', '📄 افتح المقدمة من الملف الأصلي'); ob.type = 'button';
+      ob.onclick = function () { origPage(1); }; it.appendChild(ob);
+    }
     $('h-updated').onclick = function () { makePdf({ name: '', all: true, trees: b.trees }); };
     $('h-title').textContent = meta.title || 'شجرة العائلة';
     $('h-by').textContent = meta.byline ? 'المصدر: ' + meta.byline : '';
@@ -859,6 +870,12 @@
 
   /* ---------- one page of the original file ---------- */
   // The original PDF is fetched once, and the page is copied into a small PDF of its own (pdf-lib, loaded on first use).
+  // the original file sits in a private bucket: only a signed-in account gets it, never by a plain link
+  function origFile() {
+    if (st.origBuf) return Promise.resolve(st.origBuf);
+    return fetch(URL_ + '/storage/v1/object/authenticated/book/' + encodeURIComponent((st.book.meta || {}).original), { headers: { apikey: KEY, Authorization: 'Bearer ' + (token() || KEY) } })
+      .then(function (r) { if (!r.ok) throw new Error('get'); return r.arrayBuffer(); }).then(function (a) { st.origBuf = a; return a; });
+  }
   function origPage(pg) {
     var meta = st.book.meta || {}, bar = el('i');
     openSheet(function (b) {
@@ -867,7 +884,7 @@
       var p = el('div', 'prog'); p.appendChild(bar); bar.style.width = '15%'; b.appendChild(p);
     });
     var lib = root.PDFLib ? Promise.resolve() : new Promise(function (ok, no) { var sc = document.createElement('script'); sc.src = '/vendor/pdf-lib-1.17.1.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-    var buf = st.origBuf ? Promise.resolve(st.origBuf) : fetch(URL_ + '/storage/v1/object/public/book/' + encodeURIComponent(meta.original)).then(function (r) { if (!r.ok) throw new Error('get'); return r.arrayBuffer(); }).then(function (a) { st.origBuf = a; return a; });
+    var buf = origFile();
     Promise.all([lib, buf]).then(function (r) {
       bar.style.width = '70%';
       var L = root.PDFLib;

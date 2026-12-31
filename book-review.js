@@ -7,6 +7,7 @@
      { t: 'wife', of, of_name, name }   a wife (a pill «زوجته …» under him)
      { t: 'note', i, of_name }   just words for the admins (the suggestion's note)
      { t: 'dad', i, of_name, p: {name, b, d, x} }   a father above a top name of the tree
+     { t: 'kidmom', i, of, of_name, kid_name, was, mother: label | null, new_mother }   move a child under another mother
      { t: 'mom', of, of_name, label, name }   rename the mother pill «label» under him, or take it away (name '')
      { t: 'ok', i, of_name }   an admin confirms an unclear name: its «؟» go
      { t: 'me', i, of_name }   «هذا أنا»: the sender says they are this person (agreeing changes no tree)
@@ -35,16 +36,53 @@
   // wives and mothers by name: «امهم X», «زوجته X», «✍ …» all mean X; spelling (أ/ا, ة/ه, ى/ي) doesn't matter
   function bare(t) { return clean(String(t || '').replace(/^✍\s*/, '').replace(/^(امهم|أمهم|امه|أمه|امها|أمها|زوجته)\s+/, '')); }
   function key(t) { return clean(t).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652؟?]/g, ''); }
-  function same(a, b) { var x = key(a), y = key(b); return !!x && !!y && (x === y || x.indexOf(y + ' ') === 0 || y.indexOf(x + ' ') === 0); }
+  function same(a, b) {
+    var x = key(a), y = key(b);
+    if (!x || !y) return false;
+    if (x === y || x.indexOf(y + ' ') === 0 || y.indexOf(x + ' ') === 0) return true;
+    var p = x.split(' '), q = y.split(' ');  // same first and last word: a shorter and a fuller spelling of one name
+    return p.length > 1 && q.length > 1 && p[0] === q[0] && p[p.length - 1] === q[q.length - 1];
+  }
   function wives(n) {
     return (n.groups || []).filter(function (g) { return g.label; }).map(function (g) { return bare(g.label); })
       .concat((n.notes || []).filter(function (t) { return /^زوجته\s/.test(t); }).map(bare));
+  }
+
+  function groupFor(n, op) {
+    var g = null;
+    if (clean(op.new_mother)) {
+    var nm = clean(op.new_mother, 80);
+    var line = (n.notes || []).filter(function (t) { return /^زوجته\s/.test(t) && same(bare(t), nm); })[0];
+    if (line && bare(line).length > nm.length) nm = bare(line);  // keep the fuller name
+    // she may already be there as a mother pill or a wife line: use her
+    g = n.groups.filter(function (x) { return x.label && same(bare(x.label), nm); })[0] || null;
+    if (!g) { g = { label: 'امهم ' + nm, kids: [] }; n.groups.push(g); }
+    if (n.notes) { n.notes = n.notes.filter(function (t) { return !(/^زوجته\s/.test(t) && same(bare(t), nm)); }); if (!n.notes.length) delete n.notes; }
+    } else if (op.mother) {
+    g = n.groups.filter(function (x) { return x.label === op.mother; })[0] || null;
+    if (!g) { g = { label: op.mother, kids: [] }; n.groups.push(g); }
+    } else {
+    g = n.groups.filter(function (x) { return !x.label; })[0] || null;
+    if (!g) { g = { label: null, kids: [] }; n.groups.unshift(g); }
+    }
+    return g;
   }
 
   // A copy of the tree with op done to it; throws when the person it is about isn't there any more.
   function apply(roots, op) {
     var out = JSON.parse(JSON.stringify(roots || []));
     if (op.t === 'note' || op.t === 'me') return out;
+    if (op.t === 'kidmom') {  // put a child under another mother (or under none)
+      var dad = find(out, op.of), kid = null;
+      if (!dad) throw new Error('missing');
+      (dad.groups || []).forEach(function (x) { var j = (x.kids || []).findIndex(function (k) { return k.i === op.i; }); if (j >= 0) { kid = x.kids.splice(j, 1)[0]; } });
+      if (!kid) throw new Error('missing');
+      dad.groups = dad.groups || [];
+      var tg = groupFor(dad, op);
+      tg.kids = tg.kids || []; tg.kids.push(kid);
+      dad.groups = dad.groups.filter(function (x) { return x.label || (x.kids || []).length; });
+      return out;
+    }
     if (op.t === 'mom') {  // change or take away the mother pill over some of his children
       var pn = find(out, op.of);
       if (!pn) throw new Error('missing');
@@ -120,20 +158,7 @@
       if (!k.name) throw new Error('empty');
       k.i = nextId(out); k.g = k.g || 'm';
       if (k.d) k.x = true;
-      var g = null;
-      if (clean(op.new_mother)) {
-        var nm = clean(op.new_mother, 80);
-        // she may already be there as a mother pill or a wife line: use her
-        g = n.groups.filter(function (x) { return x.label && same(bare(x.label), nm); })[0] || null;
-        if (!g) { g = { label: 'امهم ' + nm, kids: [] }; n.groups.push(g); }
-        if (n.notes) { n.notes = n.notes.filter(function (t) { return !(/^زوجته\s/.test(t) && same(bare(t), nm)); }); if (!n.notes.length) delete n.notes; }
-      } else if (op.mother) {
-        g = n.groups.filter(function (x) { return x.label === op.mother; })[0] || null;
-        if (!g) { g = { label: op.mother, kids: [] }; n.groups.push(g); }
-      } else {
-        g = n.groups.filter(function (x) { return !x.label; })[0] || null;
-        if (!g) { g = { label: null, kids: [] }; n.groups.unshift(g); }
-      }
+      var g = groupFor(n, op);
       g.kids = g.kids || [];
       g.kids.push(k);
       return out;
@@ -155,6 +180,7 @@
       return { title: 'إضافة ' + under, before: ['—'], after: lines(op.p).concat(m ? [m] : []) };
     }
     if (op.t === 'wife') return { title: 'إضافة زوجة لـ«' + (op.of_name || '') + '»', before: ['—'], after: ['زوجته ' + (op.name || '')] };
+    if (op.t === 'kidmom') { var km = clean(op.new_mother) || bare(op.mother || ''); return { title: 'أم «' + (op.kid_name || '') + '» بن «' + (op.of_name || '') + '»', before: [op.was || 'بدون'], after: [km || 'بدون'] }; }
     if (op.t === 'mom') return { title: (clean(op.name) ? 'تعديل اسم ' : 'شيل اسم ') + (/زوجته/.test(op.label) ? 'الزوجة' : 'الأم') + ' تحت «' + (op.of_name || '') + '»', before: [String(op.label || '').replace(/^N:/, '').replace(/^✍\s*/, '')], after: [clean(op.name) ? ((String(op.label || '').replace(/^N:/, '').replace(/^✍\s*/, '').match(/^(امهم|أمهم|امه|امها|زوجته|ابوهم|أبوهم|والدهم)\s/) || [0, 'امهم'])[1] + ' ' + clean(op.name)) : 'بدون اسم الأم'] };
     if (op.t === 'ok') return { title: 'الاسم صحيح: «' + (op.of_name || '') + '»', before: [op.of_name || ''], after: [clean(String(op.of_name || '').replace(/[؟?]/g, ' '))] };
     if (op.t === 'me') return { title: 'يقول «هذا أنا»: ' + (op.of_name || ''), before: [], after: [] };

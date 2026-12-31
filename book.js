@@ -303,7 +303,7 @@
       var moms = (n.groups || []).filter(function (g) { return g.label; }).map(function (g) { return g.label; })
         .concat((n.notes || []).filter(function (t) { return /^زوجته\s/.test(t); }).map(function (t) { return 'N:' + t; }));
       if (moms.length) add(n.g === 'f' ? '✏️ عدّل أو شيل اسم الأب' : '✏️ عدّل أو شيل اسم الأم أو الزوجة', 'line', function () { need(function () { momForm(n, moms[0]); }); });
-      else if (w.mother && w.up) add('✏️ عدّل أو شيل اسم أمه', 'line', function () { need(function () { momForm(w.up, (w.up.groups || []).filter(function (g) { return (g.kids || []).indexOf(n) >= 0; })[0].label); }); });
+      if (w.up && w.up.g !== 'f') add(w.mother ? '👩 غيّر أمه / أمها' : '👩 حدد أمه / أمها', 'line', function () { need(function () { kidMomForm(n, w.up, w.mother); }); });
       if (n.g !== 'f') add('＋ ضيف زوجة', 'line', function () { need(function () { wifeForm(n); }); });
       if (st.tree.roots.indexOf(n) >= 0) add(n.g === 'f' ? '＋ ضيف أبوها' : '＋ ضيف أبوه', 'line', function () { need(function () { dadForm(n); }); });
       add('🗑 شيل هالاسم (مضاف غلط)', 'soft', function () { need(function () { removeForm(n); }); });
@@ -432,6 +432,28 @@
         if (sel && sel.value.indexOf('L:') === 0) op.mother = sel.value.slice(2);
         if (sel && sel.value === 'N') op.new_mother = need1(other.value, 'اسم الأم').trim();
         if (sel && sel.value.indexOf('W:') === 0) op.new_mother = sel.value.slice(2);
+        return op;
+      };
+    }, send);
+  }
+  function kidMomForm(n, dad, was) {
+    formSheet('أم «' + n.name + '»', function (f) {
+      var sel = field(f, 'أمه / أمها', el('select'));
+      var opt = function (v, t) { var o = el('option', '', t); o.value = v; sel.appendChild(o); return o; };
+      opt('', 'بدون / ما أعرف');
+      (dad.groups || []).filter(function (g) { return g.label && !/^(✍\s*)?زوجته/.test(g.label); }).forEach(function (g) {
+        var o = opt('L:' + g.label, g.label.replace(/^✍\s*/, '')); if ((g.kids || []).indexOf(n) >= 0) o.selected = true;
+      });
+      OPS.wives({ notes: dad.notes, groups: (dad.groups || []).filter(function (g) { return g.label && /^(✍\s*)?زوجته/.test(g.label); }) })
+        .forEach(function (wn) { opt('W:' + wn, wn); });
+      opt('N', 'أم ثانية…');
+      var other = input('', 'اسم الأم'); other.hidden = true; other.style.marginTop = '6px'; f.appendChild(other);
+      sel.onchange = function () { other.hidden = sel.value !== 'N'; if (!other.hidden) other.focus(); };
+      return function () {
+        var op = { t: 'kidmom', i: n.i, of: dad.i, of_name: dad.name, kid_name: n.name, was: was || '' };
+        if (sel.value.indexOf('L:') === 0) op.mother = sel.value.slice(2);
+        else if (sel.value.indexOf('W:') === 0) op.new_mother = sel.value.slice(2);
+        else if (sel.value === 'N') op.new_mother = need1(other.value, 'اسم الأم').trim();
         return op;
       };
     }, send);

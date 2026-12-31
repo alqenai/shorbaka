@@ -7,7 +7,7 @@
   var URL = 'https://jfvbubrhghmivdjfbcku.supabase.co/rest/v1/rpc/site_flags';
   var KEY = 'sb_publishable_nom1uzSkzypbyYisBt2-dQ_psJfSZEe';  // public key
   var KEEP = 'shorbaka.flags';
-  var DEFAULTS = { divorce: false };  // what the site does before (or without) an answer
+  var DEFAULTS = { divorce: false, work: false, friends: false };  // work/friends: the «دوامي» and «ربعي» tabs  // what the site does before (or without) an answer
 
   function merge(raw) {
     var out = {};

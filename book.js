@@ -111,7 +111,8 @@
     $('h-updated').hidden = !b.trees.length;
     $('h-updated').onclick = function () { makePdf({ name: '', all: true, trees: b.trees }); };
     $('h-title').textContent = meta.title || 'شجرة العائلة';
-    $('h-by').textContent = meta.byline ? 'جمع المعلومات: ' + meta.byline : '';
+    $('h-by').textContent = meta.byline ? 'المصدر: ' + meta.byline : '';
+    $('h-founder').textContent = meta.founder ? 'موقع شرباكة من تأسيس ' + meta.founder : '';
     var people = 0;
     b.trees.forEach(function (t) { OPS.walk(t.roots, function (n) { if (!(st.hideF && n.g === 'f')) people++; }); });
     var sx = b.stats || null; $('h-st2').hidden = !sx;

@@ -103,12 +103,12 @@
     view('v-home'); document.body.classList.remove('wide');
     var b = st.book, meta = b.meta || {};
     var orig = $('h-original');
-    orig.hidden = !meta.original;
+    orig.hidden = !meta.original || !b.admin;  // whole-book files: admins only (people take their family or tree)
     if (meta.original) {
       orig.href = URL_ + '/storage/v1/object/public/book/' + encodeURIComponent(meta.original) + '?download=' + encodeURIComponent((meta.title || 'original') + '.pdf');
       $('h-original-t').textContent = 'نزّل الملف الأصلي';
     }
-    $('h-updated').hidden = !b.trees.length;
+    $('h-updated').hidden = !b.trees.length || !b.admin;
     $('h-updated').onclick = function () { makePdf({ name: '', all: true, trees: b.trees }); };
     $('h-title').textContent = meta.title || 'شجرة العائلة';
     $('h-by').textContent = meta.byline ? 'المصدر: ' + meta.byline : '';
@@ -401,7 +401,7 @@
     // the account may be an admin: ask again with it
     var keep = st.tree && st.tree.id;
     rpc('book_open', { p_code: st.code }).then(function (bk) {
-      if (bk) { st.book.admin = bk.admin; st.book.owner = bk.owner; st.book.scope = bk.scope; st.book.claims = bk.claims; $('bar-review').hidden = !bk.admin; if (bk.admin) countWaiting(); }
+      if (bk) { st.book.admin = bk.admin; st.book.owner = bk.owner; st.book.scope = bk.scope; st.book.claims = bk.claims; $('bar-review').hidden = !bk.admin; if (bk.admin) countWaiting(); if (!$('v-home').hidden) showHome(); }
       meChip(); loadMe();
       if (keep) after(); else closeSheet();
     });

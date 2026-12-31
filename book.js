@@ -46,19 +46,22 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function toast(t) { var x = $('toast'); x.textContent = t; x.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { x.hidden = true; }, 3000); }
   function famLabel(f) { return (/^صفحات/.test(f) ? '' : 'عائلة ') + f; }
-  function treeTitle(t) { return t.roots.length === 1 ? t.roots[0].name : famLabel(t.fam); }
-  function link(treeId, nodeId) { return location.origin + '/q/#' + st.code + (treeId ? '/t/' + treeId + (nodeId ? '/' + nodeId : '') : ''); }
+  function treeTitle(t) { return t.roots.length === 1 && !(st.hideF && t.roots[0].g === 'f') ? t.roots[0].name : famLabel(t.fam); }
+  // '#code' or '#code.nf' (girls' names hidden: the shared link and everything opened from it)
+  function base(hideF) { return st.code + ((hideF == null ? st.hideF : hideF) ? '.nf' : ''); }
+  function link(treeId, nodeId, hideF) { return location.origin + '/q/#' + base(hideF) + (treeId ? '/t/' + treeId + (nodeId ? '/' + nodeId : '') : ''); }
   function view(id) { ['v-wait', 'v-gone', 'v-fail', 'v-home', 'v-tree', 'v-review'].forEach(function (v) { $(v).hidden = v !== id; }); }
   var norm = function (s) { return String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652؟?]/g, '').replace(/\s+/g, ' ').trim(); };
 
   /* ---------- loading ---------- */
   function parseHash() {
     var h = decodeURIComponent(location.hash.replace(/^#/, '')).split('/');
-    return { code: (h[0] || '').trim(), tree: h[1] === 't' ? parseInt(h[2], 10) : null, node: h[1] === 't' ? (h[3] || null) : null, review: h[1] === 'review' };
+    var c = (h[0] || '').trim();
+    return { hideF: /\.nf$/.test(c), code: c.replace(/\.nf$/, ''), tree: h[1] === 't' ? parseInt(h[2], 10) : null, node: h[1] === 't' ? (h[3] || null) : null, review: h[1] === 'review' };
   }
   function load() {
     var h = parseHash();
-    st.code = h.code;
+    st.code = h.code; st.hideF = h.hideF;
     if (!st.code) { view('v-gone'); return Promise.resolve(); }
     return rpc('book_open', { p_code: st.code }).then(function (b) {
       if (!b) { view('v-gone'); return; }
@@ -81,6 +84,8 @@
     if (!st.book) return;
     var h = parseHash();
     if (h.code !== st.code) { load(); return; }
+    if (h.hideF !== st.hideF) { st.hideF = h.hideF; }
+    D.setHideF(st.hideF);
     closeSheet();
     if (h.review && st.book.admin) return showReview();
     var t = h.tree ? st.book.trees.filter(function (x) { return x.id === h.tree; })[0] : null;
@@ -105,7 +110,7 @@
       var row = el('div', 'fam'), nm = el('button', 'nm', famLabel(f.name)), pdf = el('button', 'pdf', 'PDF');
       nm.type = pdf.type = 'button';
       nm.appendChild(el('small', '', f.trees.length + (f.trees.length === 1 ? ' شجرة' : f.trees.length <= 10 ? ' أشجار' : ' شجرة')));
-      nm.onclick = function () { go('#' + st.code + '/t/' + f.trees[0].id); };
+      nm.onclick = function () { go('#' + base() + '/t/' + f.trees[0].id); };
       pdf.onclick = function () { makePdf(f); };
       row.appendChild(nm); row.appendChild(pdf); box.appendChild(row);
     });
@@ -118,7 +123,7 @@
     if (q.length < 2) { box.hidden = true; return; }
     var hits = [];
     st.book.trees.forEach(function (t) {
-      OPS.walk(t.roots, function (n, up) { if (hits.length < 40 && norm(n.name).indexOf(q) >= 0) hits.push({ t: t, n: n, up: up }); });
+      OPS.walk(t.roots, function (n, up) { if (hits.length < 40 && !(st.hideF && n.g === 'f') && norm(n.name).indexOf(q) >= 0) hits.push({ t: t, n: n, up: up }); });
     });
     box.hidden = false;
     if (!hits.length) { box.appendChild(el('button', '', 'ما لقينا هالاسم')); return; }
@@ -126,7 +131,7 @@
       var b = el('button'); b.type = 'button';
       b.appendChild(el('b', '', h.n.name + (h.up ? ' ' + (h.n.g === 'f' ? 'بنت' : 'بن') + ' ' + h.up.name.split(' ')[0] : '')));
       b.appendChild(el('small', '', famLabel(h.t.fam) + ' · ' + treeTitle(h.t)));
-      b.onclick = function () { go('#' + st.code + '/t/' + h.t.id + '/' + h.n.i); };
+      b.onclick = function () { go('#' + base() + '/t/' + h.t.id + '/' + h.n.i); };
       box.appendChild(b);
     });
   }
@@ -141,7 +146,7 @@
     if (fam.trees.length > 1) fam.trees.forEach(function (x) {
       var b = el('button', '', treeTitle(x)); b.type = 'button';
       b.setAttribute('aria-current', String(x === t));
-      b.onclick = function () { go('#' + st.code + '/t/' + x.id); };
+      b.onclick = function () { go('#' + base() + '/t/' + x.id); };
       row.appendChild(b);
       if (x === t) setTimeout(function () { b.scrollIntoView({ inline: 'center', block: 'nearest' }); }, 0);
     });
@@ -149,12 +154,12 @@
     $('t-title').textContent = treeTitle(t);
     $('t-src').textContent = t.src ? 'الصفحة ' + t.src + ' في الملف الأصلي' + (t.label ? ' ' + t.label : '') : '';
     var notes = $('t-notes'); notes.textContent = '';
-    (t.notes || []).forEach(function (n) { var hw = n.charAt(0) === '✍'; notes.appendChild(el('p', hw ? 'hw' : '', hw ? n.slice(1).trim() + ' (بخط اليد)' : n)); });
-    notes.hidden = !(t.notes || []).length;
+    (st.hideF ? [] : t.notes || []).forEach(function (n) { var hw = n.charAt(0) === '✍'; notes.appendChild(el('p', hw ? 'hw' : '', hw ? n.slice(1).trim() + ' (بخط اليد)' : n)); });
+    notes.hidden = st.hideF || !(t.notes || []).length;
     var all = st.book.trees, i = all.indexOf(t);
     $('t-prev').disabled = i <= 0; $('t-next').disabled = i >= all.length - 1;
-    $('t-prev').onclick = function () { if (i > 0) go('#' + st.code + '/t/' + all[i - 1].id); };
-    $('t-next').onclick = function () { if (i < all.length - 1) go('#' + st.code + '/t/' + all[i + 1].id); };
+    $('t-prev').onclick = function () { if (i > 0) go('#' + base() + '/t/' + all[i - 1].id); };
+    $('t-next').onclick = function () { if (i < all.length - 1) go('#' + base() + '/t/' + all[i + 1].id); };
     st.zoom = null; st.level = 1; tidyLabel();
     draw();
     window.scrollTo(0, 0);
@@ -406,16 +411,19 @@
     openSheet(function (b) {
       b.appendChild(el('h2', '', 'PDF ' + famLabel(fam.name)));
       b.appendChild(el('p', 'sub', 'كل صفحة فيها QR يفتح الشجرة نفسها بالموقع.'));
+      var f = el('div', 'f'), tog = el('label', 'tog'), hx = el('input');
+      hx.type = 'checkbox'; hx.checked = !!st.hideF; hx.disabled = !!st.hideF;
+      tog.appendChild(document.createTextNode('أخفي أسامي البنات')); tog.appendChild(hx); f.appendChild(tog); b.appendChild(f);
       var s = el('div', 'stack');
       [['', 'تلقائي (كل صفحة على راحتها)'], ['land', 'بالعرض'], ['port', 'بالطول']].forEach(function (o, i) {
         var x = el('button', 'big ' + (i ? 'line' : 'navy'), o[1]); x.type = 'button';
-        x.onclick = function () { buildPdf(fam, o[0] || null); };
+        x.onclick = function () { buildPdf(fam, o[0] || null, hx.checked); };
         s.appendChild(x);
       });
       b.appendChild(s);
     });
   }
-  function buildPdf(fam, orient) {
+  function buildPdf(fam, orient, hideF) {
     var bar = el('i');
     openSheet(function (b) {
       b.appendChild(el('h2', '', 'PDF ' + famLabel(fam.name)));
@@ -423,7 +431,7 @@
       var p = el('div', 'prog'); p.appendChild(bar); b.appendChild(p);
     });
     root.BOOKPDF.make(st.book, fam.trees, {
-      url: function (t) { return link(t.id); }, orient: orient,
+      url: function (t) { return link(t.id, null, hideF); }, orient: orient, hideF: hideF,
       progress: function (d, all) { bar.style.width = Math.round(d / all * 100) + '%'; }
     }).then(function (blob) {
       var name = (st.book.meta && st.book.meta.title ? st.book.meta.title + ' - ' : '') + famLabel(fam.name) + '.pdf';
@@ -466,12 +474,24 @@
   }
 
   /* ---------- start ---------- */
-  $('go-home').onclick = function () { if (st.code) go('#' + st.code); };
-  $('t-back').onclick = function () { go('#' + st.code); };
-  $('r-back').onclick = function () { history.length > 1 ? history.back() : go('#' + st.code); };
-  $('bar-review').onclick = function () { go('#' + st.code + '/review'); };
+  $('go-home').onclick = function () { if (st.code) go('#' + base()); };
+  $('t-back').onclick = function () { go('#' + base()); };
+  $('r-back').onclick = function () { history.length > 1 ? history.back() : go('#' + base()); };
+  $('bar-review').onclick = function () { go('#' + base() + '/review'); };
   $('bar-in').onclick = function () { signIn(function () { closeSheet(); }); };
-  $('t-share').onclick = function () { share(link(st.tree.id), treeTitle(st.tree)); };
+  $('t-share').onclick = function () {
+    openSheet(function (b) {
+      b.appendChild(el('h2', '', 'شارك هالشجرة'));
+      b.appendChild(el('p', 'sub', 'الرابط يفتح هالشجرة على طول.'));
+      var s = el('div', 'stack');
+      [[false, 'الأسامي كلها'], [true, 'أخفي أسامي البنات']].forEach(function (o, i) {
+        var x = el('button', 'big ' + (i ? 'line' : 'navy'), o[1]); x.type = 'button';
+        x.onclick = function () { closeSheet(); share(link(st.tree.id, null, o[0] || st.hideF), treeTitle(st.tree)); };
+        s.appendChild(x);
+      });
+      b.appendChild(s);
+    });
+  };
   $('t-pdf').onclick = function () { makePdf(st.fams.filter(function (f) { return f.name === st.tree.fam; })[0]); };
   $('t-tidy').onclick = tidy;
   $('z-in').onclick = function () { zoomBy(1.25); };

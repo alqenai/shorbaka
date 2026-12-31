@@ -110,15 +110,15 @@
 
     pages.forEach(function (p) {
       var t = p.src;
-      var notes = (!p.cont && t.notes && t.notes.length) ? t.notes.map(function (n) { var hw = n.charAt(0) === '✍'; return { hw: hw, t: hw ? n.slice(1).trim() + ' (بخط اليد)' : n }; }) : [];
+      var notes = (!p.cont && !opts.hideF && t.notes && t.notes.length) ? t.notes.map(function (n) { var hw = n.charAt(0) === '✍'; return { hw: hw, t: hw ? n.slice(1).trim() + ' (بخط اليد)' : n }; }) : [];
       var tv = R.treeSVG(p, notes.length ? function (pw) { return notes.reduce(function (a, r) { return a + para(r.t, 0, 0, pw - 90, 8.3, '#000', 1.45).h; }, 0) + 22; } : null);
       var P = R.PAGE[tv.o];
-      var head = p.cont ? 'ذرية ' + p.cont.name : (p.roots.length === 1 ? p.roots[0].name : t.fam);
+      var head = p.cont ? (p.cont.name ? 'ذرية ' + p.cont.name : 'تكملة') : (p.roots.length === 1 && p.roots[0].name ? p.roots[0].name : famLine);
       var src = t.src ? 'الصفحة ' + t.src + ' في الملف الأصلي' + (t.label ? ' ' + t.label : '') : '';
       var url = opts.url ? opts.url(t) : null;
       var body = frame(P, p.no, src, url) +
         '<text x="' + P.w / 2 + '" y="' + (p.cont ? 58 : 64) + '" font-size="17" font-weight="700" fill="' + C.navy + '" text-anchor="middle" direction="rtl">' + esc(head) + '</text>' +
-        (p.cont ? '<text x="' + P.w / 2 + '" y="77" font-size="9.5" font-weight="500" fill="' + C.gold + '" text-anchor="middle" direction="rtl">' + esc('تكملة من شجرة ' + (t.roots[0] ? t.roots[0].name : '')) + '</text>' : '') + tv.body;
+        (p.cont ? '<text x="' + P.w / 2 + '" y="77" font-size="9.5" font-weight="500" fill="' + C.gold + '" text-anchor="middle" direction="rtl">' + esc('تكملة من شجرة ' + (p.roots[0] && opts.hideF && t.roots[0] && t.roots[0].g === 'f' ? famLine : (t.roots[0] ? t.roots[0].name : ''))) + '</text>' : '') + tv.body;
       if (notes.length) {
         var hs = notes.map(function (r) { return para(r.t, 0, 0, P.w - 90, 8.3, '#000', 1.45).h; });
         var y = P.h - 74 - hs.reduce(function (a, h) { return a + h; }, 0) + 8.3;
@@ -187,15 +187,15 @@
     return new Blob(parts, { type: 'application/pdf' });
   }
 
-  /* make(book, trees, { url(tree), progress(done, all), orient: 'land' | 'port' | null }) → Promise<Blob>. */
+  /* make(book, trees, { url(tree), progress(done, all), orient: 'land' | 'port' | null, hideF }) → Promise<Blob>. */
   function make(book, trees, opts) {
     opts = opts || {};
     return load().then(function (A) {
       return document.fonts.load('600 10px "Readex Pro"').then(function () { return A; });
     }).then(function (A) {
-      root.BOOKDRAW.setOrient(opts.orient);
+      root.BOOKDRAW.setOrient(opts.orient); root.BOOKDRAW.setHideF(opts.hideF);
       var pages;
-      try { pages = compose(book, trees, opts, A); } finally { root.BOOKDRAW.setOrient(null); }
+      try { pages = compose(book, trees, opts, A); } finally { root.BOOKDRAW.setOrient(null); root.BOOKDRAW.setHideF(false); }
       var done = [], i = 0;
       var next = function () {
         if (i >= pages.length) return Promise.resolve();

@@ -14,7 +14,8 @@
   const cv = document.createElement('canvas').getContext('2d');
   function tw(t, size, w) { cv.font = (w || 500) + ' ' + size + 'px ' + FONT; return cv.measureText(t).width; }
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const initial = n => { const s = n.replace(/^(عبد\s?)/, 'ع').replace(/[^\u0621-\u064A]/g, ''); return s ? s[0] === 'ا' && n.trim().startsWith('أ') ? 'أ' : s[0] : '؟'; };
+  const initial = n => { if (!n) return ''; return initial0(n); };
+  const initial0 = n => { const s = n.replace(/^(عبد\s?)/, 'ع').replace(/[^\u0621-\u064A]/g, ''); return s ? s[0] === 'ا' && n.trim().startsWith('أ') ? 'أ' : s[0] : '؟'; };
   function first(n) { return n.replace(/[؟]/g, '').trim(); }
 
   // The line under a name for birth and death, from b / d / x.
@@ -26,11 +27,19 @@
     return out.join(' · ');
   }
   // A copy of the people ready to lay out (layout writes onto the nodes).
+  // «أخفي أسامي البنات»: a woman's name and the lines under her go blank, a mother pill says only «امهم»,
+  // and a man's lines about his wives («زوجته …») and his mother («امه …») go too.
+  let HIDE_F = false;
+  function setHideF(on) { HIDE_F = !!on; }
+  const womanLine = t => /^(✍\s*)?(زوج|ازواج|امه|امها|امهم|أمه|أمها|أمهم|والدت)/.test(String(t).trim());
   function prep(roots) {
-    const cp = n => ({ i: n.i, name: String(n.name || ''), g: n.g === 'f' ? 'f' : 'm', hw: !!n.hw, unc: /؟/.test(n.name || ''),
-      notes: (n.notes || []).concat(lifeLine(n) ? [lifeLine(n)] : []), top: (n.top || []).slice(),
-      hl: !!n.hl, fresh: !!n.fresh,
-      groups: (n.groups || []).map(g => ({ label: g.label || null, kids: (g.kids || []).map(cp) })) });
+    const cp = n => {
+      const f = n.g === 'f', hide = HIDE_F && f;
+      const notes = hide ? [] : (n.notes || []).filter(t => !(HIDE_F && womanLine(t))).concat(lifeLine(n) ? [lifeLine(n)] : []);
+      return { i: n.i, name: hide ? '' : String(n.name || ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),
+        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, hidden: hide,
+        groups: (n.groups || []).map(g => ({ label: g.label ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : (/^✍/.test(g.label) ? '✍' : '') + (/زوجته/.test(g.label) ? 'زوجته' : 'امهم')) : g.label) : null, kids: (g.kids || []).map(cp) })) };
+    };
     return (roots || []).map(cp);
   }
 
@@ -166,7 +175,7 @@
     const sx = x2 > x1 ? 1 : -1;
     return `M${x1},${y1}L${x1},${ym - r}Q${x1},${ym} ${x1 + sx * r},${ym}L${x2 - sx * r},${ym}Q${x2},${ym} ${x2},${ym + r}L${x2},${y2}`;
   }
-  function nodeSVG(n) { return `<g class="nd" data-i="${esc(n.i || '')}">` + nodeInner(n) + '</g>'; }
+  function nodeSVG(n) { return n.hidden ? '<g>' + nodeInner(n) + '</g>' : `<g class="nd" data-i="${esc(n.i || '')}">` + nodeInner(n) + '</g>'; }
   function halo(cx, cy, n) {
     if (n.hl) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5}" fill="${C.unc}" opacity="0.9"/>`;
     if (n.fresh) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5}" fill="#CFF3EF"/>`;
@@ -321,5 +330,5 @@
   }
   function pagesOf(tree, famName) { return treePages(Object.assign({}, tree, { roots: prep(tree.roots) }), famName); }
 
-  window.BOOKDRAW = { setOrient, pagesOf, treeSVG, screenSVG, lifeLine, C, PAGE, tw, esc, BASE };
+  window.BOOKDRAW = { setHideF, setOrient, pagesOf, treeSVG, screenSVG, lifeLine, C, PAGE, tw, esc, BASE };
 })();

@@ -114,6 +114,13 @@
       $('h-original-t').textContent = 'نزّل الملف الأصلي';
     }
     $('h-updated').hidden = !b.trees.length || !b.admin;
+    // the original file's introduction (kept in the database with the book, never in the code)
+    var intro = meta.intro || [], it = $('h-intro-t'); it.textContent = '';
+    $('h-intro').hidden = !intro.length;
+    intro.forEach(function (t) {
+      var hw = /^✍/.test(t), x = hw ? t.replace(/^✍\s*/, '') + ' (بخط اليد)' : t;
+      it.appendChild(el('p', /^\{/.test(t) ? 'ayah' : hw ? 'hw' : /^والحمد لله/.test(t) ? 'sig' : '', x));
+    });
     $('h-updated').onclick = function () { makePdf({ name: '', all: true, trees: b.trees }); };
     $('h-title').textContent = meta.title || 'شجرة العائلة';
     $('h-by').textContent = meta.byline ? 'المصدر: ' + meta.byline : '';

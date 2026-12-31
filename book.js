@@ -108,6 +108,8 @@
       orig.href = URL_ + '/storage/v1/object/public/book/' + encodeURIComponent(meta.original) + '?download=' + encodeURIComponent((meta.title || 'original') + '.pdf');
       $('h-original-t').textContent = 'نزّل الملف الأصلي';
     }
+    $('h-updated').hidden = !b.trees.length;
+    $('h-updated').onclick = function () { makePdf({ name: '', all: true, trees: b.trees }); };
     $('h-title').textContent = meta.title || 'شجرة العائلة';
     $('h-by').textContent = meta.byline ? 'جمع المعلومات: ' + meta.byline : '';
     var people = 0;
@@ -763,7 +765,8 @@
   // From a tree's page it asks first: this tree only, or the whole family.
   function makePdf(fam, tree) {
     openSheet(function (b) {
-      b.appendChild(el('h2', '', 'PDF ' + famLabel(fam.name)));
+      b.appendChild(el('h2', '', fam.all ? 'الملف المحدث' : 'PDF ' + famLabel(fam.name)));
+      if (fam.all) b.appendChild(el('p', 'sub', 'كل الأشجار بآخر الإضافات والتعديلات (' + fam.trees.length + ' شجرة)، وياخذ شوي وقت.'));
       b.appendChild(el('p', 'sub', 'كل صفحة فيها QR يفتح الشجرة نفسها بالموقع.'));
       var f = el('div', 'f'), only = !!tree;
       if (tree && fam.trees.length > 1) {
@@ -788,14 +791,14 @@
     });
   }
   function buildPdf(fam, orient, hideF, one) {
-    var bar = el('i'), what = one ? famLabel(fam.name) + ' - ' + treeTitle(one) : famLabel(fam.name);
+    var bar = el('i'), what = fam.all ? 'النسخة المحدثة من شرباكة' : one ? famLabel(fam.name) + ' - ' + treeTitle(one) : famLabel(fam.name);
     openSheet(function (b) {
-      b.appendChild(el('h2', '', 'PDF ' + famLabel(fam.name)));
+      b.appendChild(el('h2', '', 'PDF ' + (fam.all ? what : famLabel(fam.name))));
       b.appendChild(el('p', 'sub', 'قاعد يرسم الصفحات… كل صفحة فيها QR يفتح الشجرة نفسها.'));
       var p = el('div', 'prog'); p.appendChild(bar); b.appendChild(p);
     });
     root.BOOKPDF.make(st.book, one ? [one] : fam.trees, {
-      url: function (t) { return link(t.id, null, hideF); }, orient: orient, hideF: hideF,
+      url: function (t) { return link(t.id, null, hideF); }, orient: orient, hideF: hideF, all: !!fam.all,
       progress: function (d, all) { bar.style.width = Math.round(d / all * 100) + '%'; }
     }).then(function (blob) {
       var name = (st.book.meta && st.book.meta.title ? st.book.meta.title + ' - ' : '') + what + '.pdf';

@@ -47,9 +47,28 @@
       const notes = hide ? [] : (n.notes || []).filter(t => !(HIDE_F && womanLine(t))).concat(lifeLine(n) ? [lifeLine(n)] : []);
       return { i: n.i, name: hide ? '' : String(n.name || '') + (SHOW.dead === 'on' && isDead(n) ? (f ? ' (متوفية)' : ' (متوفي)') : ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),
         notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, me: !!n.me, vf: !!n.vf, hidden: hide,
-        groups: (n.groups || []).map(g => ({ label: g.label ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : (/^✍/.test(g.label) ? '✍' : '') + (/زوجته/.test(g.label) ? 'زوجته' : 'امهم')) : g.label) : null, kids: (g.kids || []).filter(k => !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length))).map(cp) })) };
+        groups: (n.groups || []).map(g => ({ label: g.label ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : (/^✍/.test(g.label) ? '✍' : '') + (/زوجته/.test(g.label) ? 'زوجته' : 'امهم')) : g.label) : null, kids: (function (ks) { return byAge(ks, ks.map(cp)); })((g.kids || []).filter(k => !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length)))) })) };
     };
     return (roots || []).map(cp);
+  }
+  // brothers and sisters with a birth date: the eldest on the right (first), the youngest on the left.
+  // Children without a date keep their place; only the dated ones swap among themselves.
+  function bornKey(b) {
+    const t = String(b || '').replace(/[\u0660-\u0669]/g, c => c.charCodeAt(0) - 0x660).replace(/[\u06F0-\u06F9]/g, c => c.charCodeAt(0) - 0x6F0);
+    const ns = t.match(/\d+/g); if (!ns) return null;
+    const yi = ns.findIndex(x => x.length === 4); if (yi < 0) return null;
+    const y = +ns[yi]; let m = 0, d = 0;
+    if (yi === 0) { m = +(ns[1] || 0); d = +(ns[2] || 0); } else { d = ns.length > 2 ? +ns[yi - 2] : 0; m = +ns[yi - 1]; }
+    if (m > 12) { const k = m; m = d; d = k; }
+    return y * 10000 + m * 100 + d;
+  }
+  function byAge(src, kids) {
+    const keys = src.map(k => bornKey(k.b));
+    const slots = keys.map((k, j) => k == null ? -1 : j).filter(j => j >= 0);
+    if (slots.length < 2) return kids;
+    const sorted = slots.slice().sort((x, y) => keys[x] - keys[y] || x - y), out = kids.slice();
+    slots.forEach((j, n) => { out[j] = kids[sorted[n]]; });
+    return out;
   }
 
   /* ---- measuring ---- */

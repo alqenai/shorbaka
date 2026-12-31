@@ -10,6 +10,7 @@
      { t: 'kidmom', i, of, of_name, kid_name, was, mother: label | null, new_mother }   move a child under another mother
      { t: 'mom', of, of_name, label, name }   rename the mother pill «label» under him, or take it away (name '')
      { t: 'ok', i, of_name }   an admin confirms an unclear name: its «؟» go
+     { t: 'mod', i, of_name, scope: 'all'|'fam'|'tree', fam, phone }   «أبي أصير مشرف» (the owner agrees by making them admin)
      { t: 'me', i, of_name }   «هذا أنا»: the sender says they are this person (agreeing changes no tree)
      { t: 'remove', i, of_name, was: {name, ...}, under: N }   take a wrongly added person out, with everyone under them */
 (function (root) {
@@ -71,7 +72,7 @@
   // A copy of the tree with op done to it; throws when the person it is about isn't there any more.
   function apply(roots, op) {
     var out = JSON.parse(JSON.stringify(roots || []));
-    if (op.t === 'note' || op.t === 'me') return out;
+    if (op.t === 'note' || op.t === 'me' || op.t === 'mod') return out;
     if (op.t === 'kidmom') {  // put a child under another mother (or under none)
       var dad = find(out, op.of), kid = null;
       if (!dad) throw new Error('missing');
@@ -183,6 +184,7 @@
     if (op.t === 'kidmom') { var km = clean(op.new_mother) || bare(op.mother || ''); return { title: 'أم «' + (op.kid_name || '') + '» بن «' + (op.of_name || '') + '»', before: [op.was || 'بدون'], after: [km || 'بدون'] }; }
     if (op.t === 'mom') return { title: (clean(op.name) ? 'تعديل اسم ' : 'شيل اسم ') + (/زوجته/.test(op.label) ? 'الزوجة' : 'الأم') + ' تحت «' + (op.of_name || '') + '»', before: [String(op.label || '').replace(/^N:/, '').replace(/^✍\s*/, '')], after: [clean(op.name) ? ((String(op.label || '').replace(/^N:/, '').replace(/^✍\s*/, '').match(/^(امهم|أمهم|امه|امها|زوجته|ابوهم|أبوهم|والدهم)\s/) || [0, 'امهم'])[1] + ' ' + clean(op.name)) : 'بدون اسم الأم'] };
     if (op.t === 'ok') return { title: 'الاسم صحيح: «' + (op.of_name || '') + '»', before: [op.of_name || ''], after: [clean(String(op.of_name || '').replace(/[؟?]/g, ' '))] };
+    if (op.t === 'mod') return { title: 'يبي يصير مشرف على ' + (op.scope === 'all' ? 'كل العائلة' : op.scope === 'fam' ? (/^صفحات/.test(op.fam || '') ? '' : 'عائلة ') + (op.fam || '') : 'شجرة «' + (op.of_name || '') + '»'), before: [], after: ['📞 ' + (op.phone || '')] };
     if (op.t === 'me') return { title: 'يقول «هذا أنا»: ' + (op.of_name || ''), before: [], after: [] };
     if (op.t === 'dad') return { title: 'إضافة أبو لـ«' + (op.of_name || '') + '»', before: ['—'], after: lines(op.p).concat(['أبو ' + (op.of_name || '')]) };
     if (op.t === 'remove') return { title: 'شيل «' + (op.of_name || '') + '» من الشجرة', before: lines(op.was).concat(op.under ? ['وتحته ' + op.under + ' اسم'] : []), after: ['ينشال من الشجرة' + (op.under ? ' مع اللي تحته' : '')] };
@@ -251,12 +253,13 @@
             cmp.appendChild(a); cmp.appendChild(b); c.appendChild(cmp);
           }
           if (r.note) c.appendChild(el('div', 'bk-note', 'ملاحظته: ' + r.note));
-          var act = el('div', 'bk-act'), yes = el('button', 'bk-yes', r.op && r.op.t === 'note' ? '✓ تم' : r.op && r.op.t === 'me' ? '✓ صح، هذا هو' : '✓ موافق'), no = el('button', 'bk-no', '✕ رفض');
+          var act = el('div', 'bk-act'), yes = el('button', 'bk-yes', r.op && r.op.t === 'note' ? '✓ تم' : r.op && r.op.t === 'me' ? '✓ صح، هذا هو' : r.op && r.op.t === 'mod' ? '✓ خله مشرف' : '✓ موافق'), no = el('button', 'bk-no', '✕ رفض');
           yes.type = no.type = 'button';
           var err = el('div', 'bk-err');
           yes.onclick = function () {
             yes.disabled = no.disabled = true; err.textContent = '';
             Promise.resolve(o.book()).then(function (book) {
+              if (r.op.t === 'mod') return o.rpc('book_admin_grant', { p_user: r.user, p_scope: r.op.scope, p_tree: r.tree }).then(function () { return o.rpc('book_decide', { p_sid: r.id, p_yes: true }); });
               if (r.op.t === 'note' || r.op.t === 'me') return o.rpc('book_decide', { p_sid: r.id, p_yes: true });
               var t = treeOf(book, r.tree), roots;
               if (!t) throw new Error('missing');
@@ -276,6 +279,7 @@
             yes.disabled = no.disabled = true;
             o.rpc('book_decide', { p_sid: r.id, p_yes: false }).then(function () { say('انرفض'); waiting(); }).catch(function (e) { yes.disabled = no.disabled = false; fail(e); });
           };
+          if (r.op && r.op.t === 'mod' && !o.owner) yes.hidden = true;  // only the owner makes admins
           act.appendChild(yes); act.appendChild(no);
           if (o.link) { var see = el('a', 'bk-b bk-see', 'شوفه بالشجرة'); see.href = o.link(r.tree, r.op.i || r.op.of); see.target = o.newTab ? '_blank' : ''; act.appendChild(see); }
           c.appendChild(act); c.appendChild(err);

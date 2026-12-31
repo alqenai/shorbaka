@@ -7,6 +7,7 @@
      { t: 'wife', of, of_name, name }   a wife (a pill «زوجته …» under him)
      { t: 'note', i, of_name }   just words for the admins (the suggestion's note)
      { t: 'dad', i, of_name, p: {name, b, d, x} }   a father above a top name of the tree
+     { t: 'ok', i, of_name }   an admin confirms an unclear name: its «؟» go
      { t: 'me', i, of_name }   «هذا أنا»: the sender says they are this person (agreeing changes no tree)
      { t: 'remove', i, of_name, was: {name, ...}, under: N }   take a wrongly added person out, with everyone under them */
 (function (root) {
@@ -34,6 +35,13 @@
   function apply(roots, op) {
     var out = JSON.parse(JSON.stringify(roots || []));
     if (op.t === 'note' || op.t === 'me') return out;
+    if (op.t === 'ok') {  // an admin says an unclear name («؟») is right as it is
+      var u = find(out, op.i);
+      if (!u) throw new Error('missing');
+      u.name = clean(String(u.name || '').replace(/[؟?]/g, ' '), 80) || u.name;
+      delete u.unc;
+      return out;
+    }
     if (op.t === 'dad') {
       var top = out.findIndex(function (r) { return r.i === op.i; });
       if (top < 0) throw new Error('missing');
@@ -107,6 +115,7 @@
       return { title: 'إضافة ' + under, before: ['—'], after: lines(op.p).concat(m ? [m] : []) };
     }
     if (op.t === 'wife') return { title: 'إضافة زوجة لـ«' + (op.of_name || '') + '»', before: ['—'], after: ['زوجته ' + (op.name || '')] };
+    if (op.t === 'ok') return { title: 'الاسم صحيح: «' + (op.of_name || '') + '»', before: [op.of_name || ''], after: [clean(String(op.of_name || '').replace(/[؟?]/g, ' '))] };
     if (op.t === 'me') return { title: 'يقول «هذا أنا»: ' + (op.of_name || ''), before: [], after: [] };
     if (op.t === 'dad') return { title: 'إضافة أبو لـ«' + (op.of_name || '') + '»', before: ['—'], after: lines(op.p).concat(['أبو ' + (op.of_name || '')]) };
     if (op.t === 'remove') return { title: 'شيل «' + (op.of_name || '') + '» من الشجرة', before: lines(op.was).concat(op.under ? ['وتحته ' + op.under + ' اسم'] : []), after: ['ينشال من الشجرة' + (op.under ? ' مع اللي تحته' : '')] };

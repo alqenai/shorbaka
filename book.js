@@ -295,6 +295,9 @@
       (n.notes || []).forEach(function (t) { b.appendChild(el('p', 'sub', t)); });
       var s = el('div', 'stack');
       var add = function (txt, cls, fn) { var x = el('button', 'big ' + cls, txt); x.type = 'button'; x.onclick = fn; s.appendChild(x); };
+      if (st.book.admin && /[؟?]/.test(n.name || '')) add('✓ الاسم صحيح، شيل الأصفر', 'navy', function () {
+        send({ t: 'ok', i: n.i, of_name: n.name }, '').catch(function () { toast('ما ضبط، جرّب مرة ثانية'); });
+      });
       add('✏️ عدّل الاسم، الميلاد، الوفاة', 'line', function () { need(function () { editForm(n); }); });
       add('＋ ضيف ولد أو بنت', 'line', function () { need(function () { kidForm(n); }); });
       if (n.g !== 'f') add('＋ ضيف زوجة', 'line', function () { need(function () { wifeForm(n); }); });

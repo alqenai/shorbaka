@@ -64,9 +64,9 @@
         '<g transform="translate(' + (P.w / 2 - 40) + ',150)">' + A.dark.replace('<svg ', '<svg width="80" height="50" ') + '</g>' +
         (opts.all ? '' : '<text x="' + P.w / 2 + '" y="236" font-size="15" font-weight="500" fill="#E9C46A" text-anchor="middle" direction="rtl">' + esc(title) + '</text>') +
         '<text x="' + P.w / 2 + '" y="300" font-size="' + (o === 'port' ? 36 : 44) + '" font-weight="700" fill="#F4EFE6" text-anchor="middle" direction="rtl">' + esc(famLine) + '</text>' +
-        (by ? '<text x="' + P.w / 2 + '" y="338" font-size="12" fill="#9DB2C8" text-anchor="middle" direction="rtl">جمع المعلومات: ' + esc(by) + '</text>' : '') +
+        (by ? '<text x="' + P.w / 2 + '" y="338" font-size="12" fill="#9DB2C8" text-anchor="middle" direction="rtl">المصدر: ' + esc(by) + '</text>' : '') +
         '</g>' +
-        '<text x="' + P.w / 2 + '" y="' + (P.h - 100) + '" font-size="10" fill="#9DB2C8" text-anchor="middle" direction="rtl">تمت إعادة رسمها وتنسيقها من موقع شرباكة</text>' +
+        '<text x="' + P.w / 2 + '" y="' + (P.h - 100) + '" font-size="10" fill="#9DB2C8" text-anchor="middle" direction="rtl">التعديلات والإضافات والتنسيق وإعادة الرسم تمت عن طريق موقع شرباكة بموافقة المشرفين</text>' +
         '<g transform="translate(' + (P.w / 2 - 50) + ',' + (P.h - 88) + ')">' + A.word.replace('<svg ', '<svg width="100" height="27" ') + '</g>' +
         '<text x="' + P.w / 2 + '" y="' + (P.h - 44) + '" font-size="9" fill="#9DB2C8" text-anchor="middle">shorbaka.com</text>' });
     })();

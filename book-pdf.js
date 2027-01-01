@@ -113,14 +113,13 @@
       // the left corner: one card with the QR, what it is for, and the mark + site; then the page number
       var L = 40;
       if (url) {
-        var q1 = 'امسح الكود لزيارة صفحة الشجرة', q2 = 'للتعديل أو الإضافة', q3 = 'shorbaka.com';
-        var tw1 = Math.max(R.tw(q1, 8, 700), R.tw(q2, 7.2, 500), 18 + 4 + R.tw(q3, 7.8, 600)), cw = 5 + 38 + 9 + tw1 + 10, tx = 40 + cw - 10, top = P.h - 70 - up;
+        var q1 = 'امسح الكود لزيارة صفحة الشجرة', q3 = 'shorbaka.com';
+        var tw1 = Math.max(R.tw(q1, 8, 700), 18 + 4 + R.tw(q3, 7.8, 600)), cw = 5 + 38 + 9 + tw1 + 10, tx = 40 + cw - 10, top = P.h - 70 - up;
         g += '<rect x="40" y="' + top + '" width="' + cw + '" height="46" rx="9" fill="#FAF6EE" stroke="' + C.gold + '" stroke-width="0.8"/>' +
           '<rect x="44" y="' + (top + 4) + '" width="38" height="38" rx="4" fill="#fff"/>' + qrSvg(url, 44.5, top + 4.5, 37) +
-          '<text x="' + tx + '" y="' + (top + 16) + '" font-size="8" font-weight="700" fill="' + C.navy + '" text-anchor="start" direction="rtl">' + q1 + '</text>' +
-          '<text x="' + tx + '" y="' + (top + 26.5) + '" font-size="7.2" font-weight="500" fill="' + C.gold + '" text-anchor="start" direction="rtl">' + q2 + '</text>' +
-          '<text x="' + tx + '" y="' + (top + 39) + '" font-size="7.8" font-weight="600" fill="' + C.slate + '" text-anchor="end" direction="ltr">' + q3 + '</text>' +
-          '<g transform="translate(' + (tx - R.tw(q3, 7.8, 600) - 22) + ',' + (top + 30) + ')">' + A.light.replace('<svg ', '<svg width="18" height="12" ') + '</g>';
+          '<text x="' + tx + '" y="' + (top + 19) + '" font-size="8" font-weight="700" fill="' + C.navy + '" text-anchor="start" direction="rtl">' + q1 + '</text>' +
+          '<text x="' + tx + '" y="' + (top + 35) + '" font-size="7.8" font-weight="600" fill="' + C.slate + '" text-anchor="end" direction="ltr">' + q3 + '</text>' +
+          '<g transform="translate(' + (tx - R.tw(q3, 7.8, 600) - 22) + ',' + (top + 26) + ')">' + A.light.replace('<svg ', '<svg width="18" height="12" ') + '</g>';
         L = 40 + cw + 14;
       } else {
         g += '<g transform="translate(' + (L + 26) + ',' + (cy - 6.5) + ')">' + A.light.replace('<svg ', '<svg width="20" height="13" ') + '</g>';

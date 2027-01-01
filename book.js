@@ -57,24 +57,25 @@
   function parseHash() {
     var h = decodeURIComponent(location.hash.replace(/^#/, '')).split('/');
     var c = (h[0] || '').trim();
+    if (c === 's') return { share: (h[1] || '').trim() };  // #s/<code>: a shared tree, by its own random code
     return { hideF: /\.nf$/.test(c), code: c.replace(/\.nf$/, ''), tree: h[1] === 't' || h[1] === 'v' ? parseInt(h[2], 10) : null, node: h[1] === 't' ? (h[3] || null) : null, view: h[1] === 'v', review: h[1] === 'review' };
   }
   function load() {
     var h = parseHash();
-    st.code = h.code; st.hideF = h.hideF;
-    if (!st.code) { view('v-gone'); return Promise.resolve(); }
-    // nothing shows before signing in (the database refuses book_open without an account)
-    // a shared tree (#code/v/<tree>) opens for anyone: the database gives that one tree only (book_view)
-    if (!signedIn() && h.view && h.tree) {
-      return rpc('book_view', { p_code: st.code, p_tree: h.tree, p_nf: !!st.hideF }).then(function (r) {
+    // a shared tree opens for anyone: the database gives that one tree only, found by the link's random code
+    if (h.share) {
+      return rpc('book_share_view', { p_token: h.share }).then(function (r) {
         if (!r || !r.tree) { view('v-gone'); return; }
-        st.book = { meta: r.meta || {}, trees: [r.tree], partial: true, admin: false, owner: false, scope: null, claims: [] };
+        st.code = String(r.code || '').replace(/\.nf$/, ''); st.hideF = /\.nf$/.test(r.code || '');
+        st.book = { meta: r.meta || {}, trees: [r.tree], partial: true, share: h.share, admin: false, owner: false, scope: null, claims: [] };
         st.fams = [{ name: r.tree.fam, trees: [r.tree] }];
         document.title = (r.meta && r.meta.title || 'شجرة العائلة') + ' | شرباكة';
         $('bar-title').textContent = r.meta && r.meta.title || 'شجرة العائلة';
         route();
       }).catch(function (e) { view('v-fail'); if (root.console) console.warn(e); });
     }
+    st.code = h.code; st.hideF = h.hideF;
+    if (!st.code) { view('v-gone'); return Promise.resolve(); }
     // everything else needs an account (the database refuses book_open without one)
     if (!signedIn()) { st.book = null; $('site-foot').hidden = true; view('v-login'); return Promise.resolve(); }
     return rpc('book_open', { p_code: st.code }).then(function (b) {
@@ -106,9 +107,16 @@
     if (fdn) { fd.appendChild(document.createTextNode('مؤسس موقع شرباكة')); fd.appendChild(el('b', '', fdn)); }
     $('site-foot').hidden = false;
     var h = parseHash();
+    if (h.share) {
+      if (st.book.share !== h.share) { st.book = null; load(); return; }
+      st.vonly = true; document.body.classList.add('vonly');
+      $('t-full').textContent = 'افتح ' + ((st.book.meta || {}).title || 'شجرة العائلة') + ' كاملة';
+      D.setHideF(st.hideF); closeSheet();
+      return showTree(st.book.trees[0], null);
+    }
     if (h.code !== st.code) { load(); return; }
     // leaving a shared tree for the rest of the book: sign in first (or the whole book once signed in)
-    if (st.book.partial && !(h.view && h.tree)) { st.book = null; load(); return; }
+    if (st.book.partial) { st.book = null; load(); return; }
     if (h.hideF !== st.hideF) { st.hideF = h.hideF; }
     D.setHideF(st.hideF);
     closeSheet();
@@ -1087,7 +1095,14 @@
       b.appendChild(el('h2', '', 'شارك هالشجرة'));
       b.appendChild(el('p', 'sub', 'الرابط يفتح هالشجرة على طول، وبنفس اختياراتك في «اعرض».'));
       var s = el('div', 'stack'), x = el('button', 'big navy', 'شارك الرابط'); x.type = 'button';
-      x.onclick = function () { closeSheet(); share(link(st.tree.id, null, st.hideF || !st.show.f, true).replace('/t/', '/v/'), treeTitle(st.tree)); };
+      x.onclick = function () {
+        x.disabled = true;
+        var t = st.tree, nf = !!(st.hideF || !st.show.f);
+        rpc('book_share_make', { p_code: st.code, p_tree: t.id, p_nf: nf }).then(function (tk) {
+          if (!tk) throw new Error('share');
+          closeSheet(); share(location.origin + '/q/' + showQ() + '#s/' + tk, treeTitle(t));
+        }).catch(function () { x.disabled = false; toast('ما ضبط، جرّب مرة ثانية.'); });
+      };
       s.appendChild(x); b.appendChild(s);
     });
   };

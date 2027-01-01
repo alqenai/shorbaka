@@ -178,14 +178,20 @@
     box.textContent = '';
     if (q.length < 2) { box.hidden = true; return; }
     var hits = [];
-    st.book.trees.forEach(function (t) {
-      OPS.walk(t.roots, function (n, up) { if (hits.length < 40 && !(st.hideF && n.g === 'f') && norm(n.name).indexOf(q) >= 0) hits.push({ t: t, n: n, up: up }); });
-    });
+    // a name with its father and grandfathers after it («علي فيصل» finds every علي whose father is فيصل)
+    var walk = function (t, list, chain, raw) {
+      (list || []).forEach(function (n) {
+        var full = norm(n.name) + (chain ? ' ' + chain : ''), fullRaw = String(n.name || '').replace(/؟/g, '').trim() + (raw ? ' ' + raw : '');
+        if (hits.length < 40 && !(st.hideF && n.g === 'f') && (full + ' ').indexOf(q) === 0) hits.push({ t: t, n: n, up: raw ? { name: raw } : null });
+        (n.groups || []).forEach(function (g) { walk(t, g.kids, n.g === 'f' ? '' : full, n.g === 'f' ? '' : fullRaw); });
+      });
+    };
+    st.book.trees.forEach(function (t) { walk(t, t.roots, '', ''); });
     box.hidden = false;
     if (!hits.length) { box.appendChild(el('button', '', 'ما لقينا هالاسم')); return; }
     hits.forEach(function (h) {
       var b = el('button'); b.type = 'button';
-      b.appendChild(el('b', '', h.n.name + (h.up ? ' ' + (h.n.g === 'f' ? 'بنت' : 'بن') + ' ' + h.up.name.split(' ')[0] : '')));
+      b.appendChild(el('b', '', h.n.name + (h.up ? ' ' + (h.n.g === 'f' ? 'بنت' : 'بن') + ' ' + h.up.name.split(' ').slice(0, 2).join(' ') : '')));
       b.appendChild(el('small', '', famLabel(h.t.fam) + ' · ' + treeTitle(h.t)));
       b.onclick = function () { go('#' + base() + '/t/' + h.t.id + '/' + h.n.i); };
       box.appendChild(b);

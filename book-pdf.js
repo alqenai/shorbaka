@@ -74,7 +74,7 @@
         '<text x="' + P.w / 2 + '" y="' + (by ? 360 : 338) + '" font-size="10" fill="#7F96AE" text-anchor="middle" direction="rtl">تاريخ الطباعة: ' + printDate() + '</text>' +
         '</g>' +
         (meta.founder ? '<text x="' + P.w / 2 + '" y="' + (P.h - 118) + '" font-size="10.5" font-weight="600" fill="#E9C46A" text-anchor="middle" direction="rtl">مؤسس موقع شرباكة: ' + esc(meta.founder) + '</text>' : '') +
-        '<text x="' + P.w / 2 + '" y="' + (P.h - 100) + '" font-size="10" fill="#9DB2C8" text-anchor="middle" direction="rtl">التعديلات والإضافات على مصدر الشجرة الرئيسي تمت عن طريق أفراد العائلة بموافقة المشرفين</text>' +
+        '<text x="' + P.w / 2 + '" y="' + (P.h - 100) + '" font-size="10" fill="#9DB2C8" text-anchor="middle" direction="rtl">التعديلات والإضافات على مصدر الشجرة الرئيسي تمت عن طريق أبناء العائلة بموافقة المشرفين</text>' +
         '<g transform="translate(' + (P.w / 2 - 50) + ',' + (P.h - 88) + ')">' + A.word.replace('<svg ', '<svg width="100" height="27" ') + '</g>' +
         '<text x="' + P.w / 2 + '" y="' + (P.h - 44) + '" font-size="9" fill="#9DB2C8" text-anchor="middle">shorbaka.com</text>' });
     })();
@@ -105,7 +105,7 @@
         '<text x="' + (65 + fw) + '" y="23.6" font-size="9.5" font-weight="600" fill="' + C.navy + '" text-anchor="start" direction="rtl">' + esc(famLine) + '</text>';
       // the right corner: the source (with the page in the original), then how the book is kept
       var up = 6, cy = P.h - 47 - up, c2f = P.w < 700 ? 6.8 : 7.4;
-      var c1 = 'المصدر: ', c2 = 'التعديلات والإضافات على مصدر الشجرة الرئيسي تمت عن طريق أفراد العائلة بموافقة المشرفين';
+      var c1 = 'المصدر: ', c2 = 'التعديلات والإضافات على مصدر الشجرة الرئيسي تمت عن طريق أبناء العائلة بموافقة المشرفين';
       var s1 = src ? ' · ' + (srcShort || src) : '';
       var rw = Math.max(R.tw(c1 + (by || ''), 8.2, 600) + R.tw(s1, 7.5, 400), R.tw(c2, c2f, 500));
       if (by || s1) g += '<text x="' + (P.w - 40) + '" y="' + (cy - 3) + '" font-size="8.2" fill="' + C.soft + '" text-anchor="start" direction="rtl">' + (by ? c1 + '<tspan font-weight="600" fill="' + C.gold + '">' + esc(by) + '</tspan>' : '') + '<tspan font-size="7.5">' + esc(by ? s1 : s1.replace(/^ · /, '')) + '</tspan></text>';

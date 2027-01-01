@@ -102,7 +102,7 @@
   function route() {
     if (!st.book) return;
     // the footer (credit, Shorbaka, founder) on every page of the book
-    $('h-foot').textContent = 'التعديلات والإضافات على مصدر الشجرة الرئيسي تمت عن طريق أفراد العائلة بموافقة المشرفين';
+    $('h-foot').textContent = 'التعديلات والإضافات على مصدر الشجرة الرئيسي تمت عن طريق أبناء العائلة بموافقة المشرفين';
     var fd = $('h-founder'), fdn = (st.book.meta || {}).founder; fd.textContent = '';
     if (fdn) { fd.appendChild(document.createTextNode('مؤسس موقع شرباكة')); fd.appendChild(el('b', '', fdn)); }
     $('site-foot').hidden = false;

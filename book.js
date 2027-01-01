@@ -1038,9 +1038,14 @@
       b.appendChild(el('p', 'sub', 'قاعد يرسم الصفحات… كل صفحة فيها QR يفتح الشجرة نفسها.'));
       var p = el('div', 'prog'); p.appendChild(bar); b.appendChild(p);
     });
-    root.BOOKPDF.make(st.book, one ? [one] : fam.trees, {
-      url: function (t) { return link(t.id, null, hideF, true); }, orient: orient, hideF: hideF, all: !!fam.all, show: pdfShow(),
-      progress: function (d, all) { bar.style.width = Math.round(d / all * 100) + '%'; }
+    // each page's QR opens that tree's share link (its own random code, no sign-in), like «شارك الشجرة»
+    var list = one ? [one] : fam.trees, tks = {};
+    rpc('book_share_many', { p_code: st.code, p_trees: list.map(function (t) { return t.id; }), p_nf: !!hideF }).then(function (r) { tks = r || {}; }).then(function () {
+      return root.BOOKPDF.make(st.book, list, {
+        url: function (t) { return tks[t.id] ? location.origin + '/q/' + showQ() + '#s/' + tks[t.id] : link(t.id, null, hideF, true); },
+        orient: orient, hideF: hideF, all: !!fam.all, show: pdfShow(),
+        progress: function (d, all) { bar.style.width = Math.round(d / all * 100) + '%'; }
+      });
     }).then(function (blob) {
       var name = (st.book.meta && st.book.meta.title ? st.book.meta.title + ' - ' : '') + what + '.pdf';
       var url = URL.createObjectURL(blob);

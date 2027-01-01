@@ -64,6 +64,18 @@
     st.code = h.code; st.hideF = h.hideF;
     if (!st.code) { view('v-gone'); return Promise.resolve(); }
     // nothing shows before signing in (the database refuses book_open without an account)
+    // a shared tree (#code/v/<tree>) opens for anyone: the database gives that one tree only (book_view)
+    if (!signedIn() && h.view && h.tree) {
+      return rpc('book_view', { p_code: st.code, p_tree: h.tree, p_nf: !!st.hideF }).then(function (r) {
+        if (!r || !r.tree) { view('v-gone'); return; }
+        st.book = { meta: r.meta || {}, trees: [r.tree], partial: true, admin: false, owner: false, scope: null, claims: [] };
+        st.fams = [{ name: r.tree.fam, trees: [r.tree] }];
+        document.title = (r.meta && r.meta.title || 'شجرة العائلة') + ' | شرباكة';
+        $('bar-title').textContent = r.meta && r.meta.title || 'شجرة العائلة';
+        route();
+      }).catch(function (e) { view('v-fail'); if (root.console) console.warn(e); });
+    }
+    // everything else needs an account (the database refuses book_open without one)
     if (!signedIn()) { st.book = null; $('site-foot').hidden = true; view('v-login'); return Promise.resolve(); }
     return rpc('book_open', { p_code: st.code }).then(function (b) {
       if (!b) { view('v-gone'); return; }
@@ -95,6 +107,8 @@
     $('site-foot').hidden = false;
     var h = parseHash();
     if (h.code !== st.code) { load(); return; }
+    // leaving a shared tree for the rest of the book: sign in first (or the whole book once signed in)
+    if (st.book.partial && !(h.view && h.tree)) { st.book = null; load(); return; }
     if (h.hideF !== st.hideF) { st.hideF = h.hideF; }
     D.setHideF(st.hideF);
     closeSheet();
@@ -435,7 +449,7 @@
     });
   }
   function afterIn(after) {
-    if (!st.book) { closeSheet(); load(); return; }
+    if (!st.book || st.book.partial) { st.book = null; closeSheet(); load(); return; }
     // the account may be an admin: ask again with it
     var keep = st.tree && st.tree.id;
     rpc('book_open', { p_code: st.code }).then(function (bk) {
@@ -1090,7 +1104,7 @@
   Promise.all([document.fonts ? document.fonts.load('600 10px "Readex Pro"').catch(function () {}) : null,
     A ? A.ready.catch(function () {}) : null]).then(function () {
     meChip();
-    if (A) A.onChange(function () { meChip(); if (!signedIn() && st.book) { st.book = null; closeSheet(); load(); } });
+    if (A) A.onChange(function () { meChip(); if (!signedIn() && st.book && !st.book.partial) { st.book = null; closeSheet(); load(); } });
     $('login-go').onclick = function () { signIn(function () {}); };
     return load();
   });

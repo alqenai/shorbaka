@@ -612,6 +612,7 @@
       if (isMe && st.me.status === 'yes') add(n.hx ? '🔓 رجّع اسمي' : '🔒 اخفِ اسمي', 'line', function () { need(function () { hxForm(n, !n.hx); }); });
       else if (canEdit() && n.hx) add('🔓 رجّع الاسم', 'line', function () { need(function () { hxForm(n, false); }); });
       if (canEdit()) add('🔗 اربطه بشخص بشجرة ثانية', 'line', function () { pickStart(n); });
+      else add('🔗 اقترح ربطه بشخص بشجرة ثانية', 'line', function () { need(function () { pickStart(n); }); });
       add('📤 شارك هالشخص', 'sand', function () { share(link(st.tree.id, n.i), n.name); });
       b.appendChild(s);
       if (!signedIn()) b.appendChild(el('p', 'small', 'للتعديل والإضافة لازم تسجل دخول (قوقل أو إيميل)، علشان نعرف منو اقترح.'));
@@ -1422,9 +1423,9 @@
     var p = st.pick, a = findIn(treeById(p.tree), p.i), b2 = findIn(st.tree, id);
     if (!a || !b2) return;
     if (p.tree === st.tree.id && p.i === id) { toast('هذا نفس الاسم، اختار غيره'); return; }
-    var kind = a.n.g !== b2.n.g ? 'spouse' : 'same';
+    var kind = a.n.g !== b2.n.g ? 'spouse' : 'same', boss = canEdit(a.t) || canEdit(b2.t);
     openSheet(function (b) {
-      b.appendChild(el('h2', '', 'اعتمد الربط؟'));
+      b.appendChild(el('h2', '', boss ? 'اعتمد الربط؟' : 'ترسل اقتراح الربط؟'));
       var pair = el('div', 'lkpair');
       [a, b2].forEach(function (o, k) {
         if (k) pair.appendChild(el('span', 'lkx', '↕'));
@@ -1438,12 +1439,12 @@
         chips.appendChild(x);
       });
       b.appendChild(chips);
-      var s = el('div', 'stack'), ok = el('button', 'big navy', '✓ اعتمد الربط'), again = el('button', 'big soft', 'اختار غيره'), stop = el('button', 'big soft', 'إلغاء الربط');
+      var s = el('div', 'stack'), ok = el('button', 'big navy', boss ? '✓ اعتمد الربط' : '✓ أرسل الاقتراح للمشرفين'), again = el('button', 'big soft', 'اختار غيره'), stop = el('button', 'big soft', 'إلغاء الربط');
       ok.type = again.type = stop.type = 'button';
       ok.onclick = function () {
         ok.disabled = true;
-        rpc('book_link_make', { p_a: p.tree, p_ai: p.i, p_b: st.tree.id, p_bi: id, p_kind: kind }).then(loadLinks).then(function () {
-          st.pick = null; pickBar(); closeSheet(); draw(); toast('✓ انربطوا');
+        rpc(boss ? 'book_link_make' : 'book_link_ask', { p_a: p.tree, p_ai: p.i, p_b: st.tree.id, p_bi: id, p_kind: kind }).then(loadLinks).then(function () {
+          st.pick = null; pickBar(); closeSheet(); draw(); toast(boss ? '✓ انربطوا' : '✓ وصل اقتراحك للمشرفين، يطلع الربط بعد ما يوافقون');
         }).catch(function () { ok.disabled = false; toast('ما ضبط، جرّب مرة ثانية'); });
       };
       again.onclick = closeSheet;
@@ -1472,8 +1473,8 @@
         return a && b ? { r: r, a: a, b: b } : null;
       }).filter(Boolean);
       box.appendChild(el('h2', 'lkh', 'اقتراحات الربط'));
-      box.appendChild(el('p', 'lks', rows.length ? rows.length + ' اقتراح. كل واحد بطقة: ✓ اربط أو ✕ مو هو. بعد الربط يطلع 🔗 جنب الاسمين.' : 'ما في اقتراحات الحين.'));
-      var same = rows.filter(function (x) { return x.r.k === 'same'; });
+      box.appendChild(el('p', 'lks', rows.length ? rows.length + ' اقتراح، من النظام ومن الأعضاء. كل واحد بطقة: ✓ اربط أو ✕ مو هو. بعد الربط يطلع 🔗 جنب الاسمين.' : 'ما في اقتراحات الحين.'));
+      var same = rows.filter(function (x) { return x.r.k === 'same' && !x.r.who; });
       if (same.length > 1) {
         var all = el('button', 'big line', '✓ اربط كل «نفس الشخص» (' + same.length + ')'); all.type = 'button';
         all.onclick = function () {
@@ -1494,7 +1495,8 @@
           p.onclick = function () { go('#' + base() + '/t/' + o.t.id + '/' + (o.txt ? o.by.i : o.n.i)); };
           c.appendChild(p);
         });
-        if (x.r.k === 'spouse' && x.r.why) c.appendChild(el('small', 'lkwhy', 'مكتوب بالشجرة: ' + x.r.why));
+        if (x.r.who) c.appendChild(el('small', 'lkwho', 'اقترحه ' + x.r.who));
+        else if (x.r.k === 'spouse' && x.r.why) c.appendChild(el('small', 'lkwhy', 'مكتوب بالشجرة: ' + x.r.why));
         var row = el('div', 'lkbtn'), yes = el('button', 'chip navy', '✓ اربط'), no = el('button', 'chip line', '✕ مو هو');
         yes.type = no.type = 'button';
         var decide = function (ok) {

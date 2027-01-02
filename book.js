@@ -428,6 +428,9 @@
       if (isMe) b.appendChild(el('p', 'meis', st.me.status === 'yes' ? '📍 هذا أنت' : '⏳ قلت «هذا أنا»، ينتظر موافقة المشرف'));
       if (isMe && st.me.status === 'yes' && !canEdit()) add('🛡 أبي أصير مشرف', 'line', function () { need(function () { modForm(n); }); });
       else if (!st.me) add('🙋 هذا أنا', 'line', function () { need(function () { if (st.me) { closeSheet(); toast('اخترت اسمك قبل'); } else meForm(n); }); });
+      if (n.hx) b.appendChild(el('p', 'meis', isMe ? '🔒 اسمك مخفي، محد يشوفه غيرك والمشرفين' : '🔒 مخفي بطلب صاحبه، يشوفه المشرفين بس'));
+      if (isMe && st.me.status === 'yes') add(n.hx ? '🔓 رجّع اسمي' : '🔒 اخفِ اسمي', 'line', function () { need(function () { hxForm(n, !n.hx); }); });
+      else if (canEdit() && n.hx) add('🔓 رجّع الاسم', 'line', function () { need(function () { hxForm(n, false); }); });
       add('🔗 شارك هالشخص', 'sand', function () { share(link(st.tree.id, n.i), n.name); });
       b.appendChild(s);
       if (!signedIn()) b.appendChild(el('p', 'small', 'للتعديل والإضافة لازم تسجل دخول (قوقل أو إيميل)، علشان نعرف منو اقترح.'));
@@ -801,6 +804,13 @@
       f.appendChild(el('p', 'sub', under ? 'تحته ' + under + ' اسم، راح ينشالون معه.' : 'إذا الاسم مضاف غلط أو مكرر، يوصل للمشرفين ويشيلونه.'));
       return function () { return { t: 'remove', i: n.i, of_name: n.name, was: snapshot(n), under: under }; };
     }, send);
+  }
+  // «اخفِ اسمي»: the person (confirmed «هذا أنا») hides their own name; a lock takes its place for everyone
+  function hxForm(n, on) {
+    formSheet(on ? 'تبي تخفي اسمك؟' : 'تبي ترجّع اسمك؟', function (f) {
+      f.appendChild(el('p', 'sub', on ? 'مكانك يظل بالشجرة بس بدل اسمك يطلع قفل، بالموقع والـPDF والمشاركة. أنت والمشرفين بس تشوفون اسمك.' : 'اسمك يرجع يطلع للكل.'));
+      return function () { return { t: 'hx', i: n.i, of_name: n.name, on: !!on }; };
+    }, function (op, note) { return send(op, note); });
   }
   function noteForm(n) {
     formSheet('ملاحظة عن «' + n.name + '»', function (f) {

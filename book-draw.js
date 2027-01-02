@@ -29,9 +29,9 @@
     return out.join(' · ');
   }
   // A copy of the people ready to lay out (layout writes onto the nodes).
-  // «أخفي أسامي البنات»: a woman's name and the lines under her go blank, a mother pill says only «امهم»,
-  // and a man's lines about his wives («زوجته …») and his mother («امه …») go too.
-  let HIDE_F = false;
+  // «أخفي أسامي البنات»: a woman is a pale circle with a lock and no name or lines, mother/wife pills go
+  // (her kids hang from their father), and a man's lines about his wives and his mother go too.
+  let HIDE_F = false, SCREEN = false;
   // what the screen shows (the PDF keeps everything): b = birth years, dead = people who passed away
   let SHOW = { b: true, dead: 'pdf' };  // dead: 'pdf' the PDF's lines, 'on' «متوفي» beside the name, 'off' nothing
   const isDead = n => !!(n.x || n.d);
@@ -62,11 +62,12 @@
       let n = n0;
       const lone = (n.groups || []).filter(g => g.label && /^(✍\s*)?زوجته/.test(g.label) && !(g.kids || []).length);
       if (lone.length) n = Object.assign({}, n, { groups: n.groups.filter(g => lone.indexOf(g) < 0), notes: (n.notes || []).concat(lone.map(g => g.label)) });
-      const f = n.g === 'f', hide = HIDE_F && f;
+      // a name its owner hid (n.hx): a lock for everyone; on the screen an admin or the owner still sees the name
+      const f = n.g === 'f', self = !!n.hx && !(SCREEN && n.name), hide = (HIDE_F && f) || self;
       const notes = hide ? [] : (n.chg ? [CHG + (n.chg === 'add' ? (n.chBy ? 'أضافه ' + n.chBy : 'إضافة جديدة') : (n.chBy ? 'عدّله ' + n.chBy : 'معدّل'))] : []).concat(SHOW.dead === 'on' && isDead(n) ? [DEAD + (f ? 'متوفية' : 'متوفي')] : []).concat((n.notes || []).filter(t => !(HIDE_F && womanLine(t)) && lineOk(t)), lifeLine(n) ? [lifeLine(n)] : []);
       return { i: n.i, name: hide ? '' : String(n.name || ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),
-        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, chg: hide ? null : n.chg || null, sgNew: !!n.sgNew, sgEd: !!n.sgEd, sgDel: !!n.sgDel, me: !!n.me, vf: !!n.vf, hidden: hide,
-        groups: (n.groups || []).map(g => ({ label: g.label && labelOk(g.label) ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : (/^✍/.test(g.label) ? '✍' : '') + (/زوجته/.test(g.label) ? 'زوجته' : 'امهم')) : g.label) : null, kids: (function (ks) { return byAge(ks, ks.map(cp)); })((g.kids || []).filter(k => !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length)))) })) };
+        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, chg: hide ? null : n.chg || null, sgNew: !!n.sgNew, sgEd: !!n.sgEd, sgDel: !!n.sgDel, me: !!n.me, vf: !!n.vf, hidden: hide, hidSelf: self, hxSeen: !!n.hx && !self,
+        groups: (n.groups || []).map(g => ({ label: g.label && labelOk(g.label) ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : null) : g.label) : null, kids: (function (ks) { return byAge(ks, ks.map(cp)); })((g.kids || []).filter(k => !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length)))) })) };
     };
     return (roots || []).map(cp);
   }
@@ -237,6 +238,27 @@
   function sgTag(x, y, t) { const r = BASE.r * 0.5; return `<g transform="translate(${x + r * 0.5},${y - r * 0.5})"><circle r="${r}" fill="#E8912D" stroke="#fff" stroke-width="${r * 0.3}"/><text y="${r * 0.42}" font-size="${r * 1.35}" font-weight="700" fill="#fff" text-anchor="middle">${t}</text></g>`; }
   // «مؤكد»: someone confirmed «هذا أنا» for this person
   function badge(x, y) { const r = BASE.r * 0.45; return `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.boy}" stroke="#fff" stroke-width="${r * 0.35}"/><path d="M${x - r * 0.45},${y}l${r * 0.32},${r * 0.34}l${r * 0.6},-${r * 0.68}" fill="none" stroke="#fff" stroke-width="${r * 0.32}" stroke-linecap="round" stroke-linejoin="round"/>`; }
+  // a hidden name. Girls' names hidden from a shared link: an eye with a line through it. Someone who hid
+  // their own name (asked for it, an admin agreed): a lock. Either way there is someone here, without saying who.
+  function hidIcon(cx, cy, self) {
+    const s = BASE.r / 10, k = self ? '#4A607A' : '#D9675C';
+    if (self) {
+      const w = 8 * s, h = 6 * s, top = cy - 1.2 * s;
+      return `<path d="M${cx - 2.6 * s} ${top}v${-2 * s}a${2.6 * s} ${2.6 * s} 0 0 1 ${5.2 * s} 0v${2 * s}" fill="none" stroke="${k}" stroke-width="${1.5 * s}" stroke-linecap="round"/>` +
+        `<rect x="${cx - w / 2}" y="${top}" width="${w}" height="${h}" rx="${1.4 * s}" fill="${k}"/>`;
+    }
+    const e = 5.2 * s, v = 3.4 * s;
+    return `<g fill="none" stroke="${k}" stroke-width="${1.3 * s}" stroke-linecap="round" stroke-linejoin="round">` +
+      `<path d="M${cx - e} ${cy}Q${cx} ${cy - 2 * v} ${cx + e} ${cy}Q${cx} ${cy + 2 * v} ${cx - e} ${cy}z"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${1.5 * s}"/><path d="M${cx - 4.4 * s} ${cy + 4.4 * s}L${cx + 4.4 * s} ${cy - 4.4 * s}"/></g>`;
+  }
+  // the owner or an admin looking at a hidden name: a small lock on the circle's corner
+  function hxBadge(x, y) {
+    const s = BASE.r / 22, k = '#D9675C';
+    return `<circle cx="${x}" cy="${y}" r="${BASE.r * 0.42}" fill="#fff" stroke="${k}" stroke-width="${BASE.ring * 0.6}"/>` +
+      `<path d="M${x - 2.6 * s} ${y - 0.6 * s}v${-2 * s}a${2.6 * s} ${2.6 * s} 0 0 1 ${5.2 * s} 0v${2 * s}" fill="none" stroke="${k}" stroke-width="${1.4 * s}"/>` +
+      `<rect x="${x - 4 * s}" y="${y - 0.6 * s}" width="${8 * s}" height="${5.6 * s}" rx="${1.2 * s}" fill="${k}"/>`;
+  }
   function nodeInner(n) {
     const col = n.g === 'f' ? C.girl : C.boy, out = [];
     const ringAttr = n.hw ? `stroke-dasharray="2.2 1.8"` : '';
@@ -244,9 +266,10 @@
       const cx = n.x - BASE.r, cy = n.y + n.ih / 2;
       out.push(halo(cx, cy, n));
       out.push(`<rect x="${n.x - n.iw}" y="${n.y}" width="${n.iw}" height="${n.ih}" fill="transparent"/>`);
-      out.push(`<circle cx="${cx}" cy="${cy}" r="${BASE.r}" fill="#fff" stroke="${n.hw ? C.gold : col}" stroke-width="${BASE.ring}" ${ringAttr}/>`);
-      out.push(`<text x="${cx}" y="${cy + BASE.r * 0.36}" font-size="${BASE.r * 0.95}" font-weight="700" fill="${C.navy}" text-anchor="middle">${esc(initial(n.name))}</text>`);
+      out.push(`<circle cx="${cx}" cy="${cy}" r="${BASE.r}" fill="${n.hidden ? (n.hidSelf ? '#EEF1F4' : '#FDEDEB') : '#fff'}" stroke="${n.hw ? C.gold : col}" stroke-width="${BASE.ring}" ${ringAttr}/>`);
+      out.push(n.hidden ? hidIcon(cx, cy, n.hidSelf) : `<text x="${cx}" y="${cy + BASE.r * 0.36}" font-size="${BASE.r * 0.95}" font-weight="700" fill="${C.navy}" text-anchor="middle">${esc(initial(n.name))}</text>`);
       if (n.vf) out.push(badge(cx + BASE.r * 0.8, cy - BASE.r * 0.8));
+      if (n.hxSeen) out.push(hxBadge(cx - BASE.r * 0.8, cy - BASE.r * 0.8));
       const tx = n.x - BASE.r * 2 - 4;
       const lines = (n.top || []).length + 1 + n.nl.length;
       let ty = cy - (lines * BASE.note * 1.3 + (BASE.name - BASE.note)) / 2 + BASE.name * 0.95;
@@ -263,9 +286,10 @@
     const cy = y + BASE.r;
     out.push(halo(n.x, cy, n));
     out.push(`<rect x="${n.x - n.w / 2}" y="${n.y}" width="${n.w}" height="${n.h}" fill="transparent"/>`);
-    out.push(`<circle cx="${n.x}" cy="${cy}" r="${BASE.r}" fill="#fff" stroke="${n.hw ? C.gold : col}" stroke-width="${BASE.ring}" ${ringAttr}/>`);
-    out.push(`<text x="${n.x}" y="${cy + BASE.r * 0.36}" font-size="${BASE.r * 0.95}" font-weight="700" fill="${C.navy}" text-anchor="middle">${esc(initial(n.name))}</text>`);
+    out.push(`<circle cx="${n.x}" cy="${cy}" r="${BASE.r}" fill="${n.hidden ? (n.hidSelf ? '#EEF1F4' : '#FDEDEB') : '#fff'}" stroke="${n.hw ? C.gold : col}" stroke-width="${BASE.ring}" ${ringAttr}/>`);
+    out.push(n.hidden ? hidIcon(n.x, cy, n.hidSelf) : `<text x="${n.x}" y="${cy + BASE.r * 0.36}" font-size="${BASE.r * 0.95}" font-weight="700" fill="${C.navy}" text-anchor="middle">${esc(initial(n.name))}</text>`);
     if (n.vf) out.push(badge(n.x + BASE.r * 0.8, cy - BASE.r * 0.8));
+    if (n.hxSeen) out.push(hxBadge(n.x - BASE.r * 0.8, cy - BASE.r * 0.8));
     let ty = cy + BASE.r + 3 + BASE.name * 0.95;
     if (n.unc || n.chg) { const w = tw(n.name, BASE.name, 600); out.push(`<rect x="${n.x - w / 2 - 2}" y="${ty - BASE.name * 0.95}" width="${w + 4}" height="${BASE.name * 1.3}" rx="2.5" fill="${n.unc ? C.unc : '#ECE5FB'}"/>`); }
     out.push(`<text x="${n.x}" y="${ty}" font-size="${BASE.name}" font-weight="600" fill="${n.hw ? C.gold : C.navy}" text-anchor="middle" direction="rtl">${esc(n.name)}</text>`);
@@ -376,9 +400,9 @@
   // opt: { hideF, births, dead, dropF (women with nobody under them leave the drawing) } for the screen's «اعرض» switches
   function screenSVG(roots, level, fit, opt) {
     opt = opt || {};
-    const keepF = HIDE_F, keepS = SHOW;
+    const keepF = HIDE_F, keepS = SHOW, keepC = SCREEN; SCREEN = true;
     HIDE_F = !!opt.hideF; SHOW = { b: opt.births !== false, dead: opt.dead ? 'on' : 'off', dropF: !!opt.dropF, moms: opt.moms !== false, wv: opt.wv !== false, hb: opt.hb !== false };
-    try { return screenSVG0(roots, level, fit); } finally { HIDE_F = keepF; SHOW = keepS; }
+    try { return screenSVG0(roots, level, fit); } finally { HIDE_F = keepF; SHOW = keepS; SCREEN = keepC; }
   }
   function screenSVG0(roots, level, fit) {
     const rs = prep(roots), lv = level == null ? 1 : level;

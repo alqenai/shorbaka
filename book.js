@@ -53,7 +53,7 @@
   function tidyHash(x) { return x.replace(/^#\//, '#'); }
   var PAGE = location.origin + location.pathname.replace(/index\.html$/, '');
   function link(treeId, nodeId, hideF, withShow) { return PAGE + (withShow ? showQ() : '') + tidyHash('#' + base(hideF) + (treeId ? '/t/' + treeId + (nodeId ? '/' + nodeId : '') : '')); }
-  function view(id) { ['v-wait', 'v-login', 'v-gone', 'v-fail', 'v-home', 'v-tree', 'v-review'].forEach(function (v) { $(v).hidden = v !== id; }); }
+  function view(id) { ['v-wait', 'v-login', 'v-gone', 'v-fail', 'v-home', 'v-tree', 'v-review', 'v-stats'].forEach(function (v) { $(v).hidden = v !== id; }); }
   var norm = function (s) { return String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652؟?]/g, '').replace(/\s+/g, ' ').trim(); };
 
   /* ---------- loading ---------- */
@@ -61,7 +61,7 @@
     var h = decodeURIComponent(location.hash.replace(/^#/, '')).split('/');
     if ((h[0] || '').trim() === 's') return { share: (h[1] || '').trim() };  // #s/<code>: a shared tree, by its own random code
     var hideF = h[0] === 'nf'; if (hideF || h[0] === '') h.shift();
-    return { hideF: hideF, tree: h[0] === 't' || h[0] === 'v' ? parseInt(h[1], 10) : null, node: h[0] === 't' ? (h[2] || null) : null, view: h[0] === 'v', review: h[0] === 'review' };
+    return { hideF: hideF, tree: h[0] === 't' || h[0] === 'v' ? parseInt(h[1], 10) : null, node: h[0] === 't' ? (h[2] || null) : null, view: h[0] === 'v', review: h[0] === 'review', stats: h[0] === 'stats' };
   }
   function load() {
     var h = parseHash();
@@ -129,6 +129,7 @@
     st.vonly = !!(h.view && h.tree); document.body.classList.toggle('vonly', st.vonly);
     $('t-full').textContent = 'افتح ' + ((st.book.meta || {}).title || 'شجرة العائلة') + ' كاملة';
     if (h.review && st.book.admin) return showReview();
+    if (h.stats) return showStats();
     var t = h.tree ? st.book.trees.filter(function (x) { return x.id === h.tree; })[0] : null;
     if (t) return showTree(t, h.node);
     showHome();
@@ -186,6 +187,98 @@
     });
     search();
   }
+  /* ---------- name statistics (Ali: how many are called علي or محمد, in a nice way) ---------- */
+  // the first name, the way people say it: «عبد الله» and «عبدالله» are one name, so are «أحمد» and «احمد»
+  function firstName(name) {
+    var w = String(name || '').replace(/[؟?✍]/g, '').replace(/[\u064B-\u0652]/g, '').trim().split(/\s+/);
+    if (!w[0]) return null;
+    var f = /^(عبد|ابو|أبو)$/.test(w[0]) && w[1] ? w[0] + w[1] : w[0];
+    return f.length > 1 ? f : null;
+  }
+  var nameKey = function (f) { return norm(f).replace(/\s+/g, ''); };
+  function statsData() {
+    var by = {}, fams = {}, all = [], kidsMax = null, deep = null, hw = 0, men = 0, women = 0;
+    st.book.trees.forEach(function (t) {
+      var fam = famLabel(t.fam);
+      var go = function (list, depth, up) {
+        (list || []).forEach(function (n) {
+          var f = firstName(n.name);
+          if (!f || (st.hideF && n.g === 'f')) { (n.groups || []).forEach(function (g) { go(g.kids, depth + 1, n); }); return; }
+          var k = nameKey(f), g = n.g === 'f' ? 'f' : 'm';
+          if (g === 'f') women++; else men++;
+          if (n.hw) hw++;
+          var e = by[k] || (by[k] = { k: k, m: 0, f: 0, spell: {}, fams: {} });
+          e[g]++; e.spell[f] = (e.spell[f] || 0) + 1; e.fams[fam] = (e.fams[fam] || 0) + 1;
+          fams[fam] = (fams[fam] || 0) + 1;
+          all.push({ t: t, n: n, k: k, up: up });
+          var kids = 0; (n.groups || []).forEach(function (gr) { kids += (gr.kids || []).length; });
+          if (!kidsMax || kids > kidsMax.c) kidsMax = { c: kids, t: t, n: n };
+          if (!deep || depth > deep.c) deep = { c: depth, t: t, n: n };
+          (n.groups || []).forEach(function (gr) { go(gr.kids, depth + 1, n); });
+        });
+      };
+      go(t.roots, 1, null);
+    });
+    var list = Object.keys(by).map(function (k) { var e = by[k]; e.name = Object.keys(e.spell).sort(function (a, b) { return e.spell[b] - e.spell[a]; })[0]; return e; });
+    return { by: by, list: list, fams: fams, all: all, kidsMax: kidsMax, deep: deep, hw: hw, men: men, women: women };
+  }
+  function showStats() {
+    view('v-stats'); document.body.classList.remove('wide'); window.scrollTo(0, 0);
+    var d = statsData(), box = $('s-box'); box.textContent = '';
+    var hd = el('div', 'sth'); hd.appendChild(el('div', 'kick', 'إحصائيات الأسامي'));
+    hd.appendChild(el('h1', '', (st.book.meta || {}).title || 'شجرة العائلة'));
+    var sg = el('div', 'stats');
+    [[d.men + d.women, 'اسم'], [d.list.length, 'اسم مختلف'], [Object.keys(d.fams).length, 'عائلة']].forEach(function (x) { var c = el('div'); c.appendChild(el('b', '', x[0].toLocaleString('en-US'))); c.appendChild(document.createTextNode(x[1])); sg.appendChild(c); });
+    hd.appendChild(sg); box.appendChild(hd);
+    // «كم واحد اسمه …»
+    var q = el('div', 'stq'); q.appendChild(el('h3', '', 'كم واحد اسمه…'));
+    var inp = el('input'); inp.type = 'search'; inp.placeholder = 'اكتب اسم، مثلاً علي'; inp.autocomplete = 'off'; q.appendChild(inp);
+    var ans = el('div', 'ans'); q.appendChild(ans); box.appendChild(q);
+    inp.oninput = function () {
+      ans.textContent = ''; var k = nameKey(firstName(inp.value) || ''), e = k && d.by[k];
+      ans.className = 'ans' + (k ? ' on' : ''); if (!k) return;
+      if (!e) { ans.appendChild(el('p', 'sub', 'ما لقينا أحد اسمه «' + inp.value.trim() + '»')); return; }
+      var bn = el('div', 'big-n'); bn.appendChild(el('b', '', String(e.m + e.f))); bn.appendChild(document.createTextNode('اسمه «' + e.name + '»')); ans.appendChild(bn);
+      var gk = e.m >= e.f ? 'm' : 'f', rank = d.list.filter(function (x) { return x[gk]; }).sort(function (a, b) { return b[gk] - a[gk]; }).indexOf(e) + 1;
+      if (rank && rank <= 30) ans.appendChild(el('p', 'sub', (rank === 1 ? 'أكثر اسم ' : 'رقم ' + rank + ' بين أسامي ') + (gk === 'm' ? 'الرجال' : 'النساء') + (rank === 1 ? ' بالشجرة كلها 👑' : '')));
+      if (e.m && e.f) { var sp = el('div', 'split'); [['m', e.m, 'رجال وأولاد'], ['f', e.f, 'نساء وبنات']].forEach(function (x) { var s = el('span', x[0]); s.appendChild(el('b', '', String(x[1]))); s.appendChild(document.createTextNode(x[2])); sp.appendChild(s); }); ans.appendChild(sp); }
+      var fs = el('div', 'fams'); Object.keys(e.fams).sort(function (a, b) { return e.fams[b] - e.fams[a]; }).slice(0, 12).forEach(function (f) { fs.appendChild(el('span', '', f + ' · ' + e.fams[f])); }); ans.appendChild(fs);
+      var res = el('div', 'res more'), hitsAll = d.all.filter(function (x) { return x.k === k; });
+      hitsAll.forEach(function (x, i) {
+        var b = el('button'); b.type = 'button'; b.appendChild(el('b', '', x.n.name + (x.up && x.up.g !== 'f' && x.up.name ? ' بن ' + x.up.name : '')));
+        b.appendChild(el('small', '', famLabel(x.t.fam))); b.onclick = function () { go('#' + base() + '/t/' + x.t.id + '/' + x.n.i); }; b.hidden = i >= 6; res.appendChild(b);
+      });
+      ans.appendChild(res);
+      if (hitsAll.length > 6) { var all = el('button', 'big soft', 'اعرضهم كلهم (' + hitsAll.length + ')'); all.type = 'button'; all.style.marginTop = '8px'; all.onclick = function () { [].forEach.call(res.children, function (c) { c.hidden = false; }); all.remove(); }; ans.appendChild(all); }
+    };
+    var grid = el('div', 'stg'); box.appendChild(grid);
+    var bars = function (title, cls, rows, onTap) {
+      var c = el('div', 'stc ' + cls); c.appendChild(el('h3', '', title)); var bx = el('div', 'bars'), max = rows.length ? rows[0].v : 1;
+      rows.forEach(function (r, i) {
+        var b = el('button', 'bar1'); b.type = 'button'; b.appendChild(el('span', 'rk', String(i + 1))); b.appendChild(el('span', 'nm', r.name));
+        var tr = el('span', 'tr'), fill = el('i'); fill.style.width = Math.max(4, Math.round(r.v / max * 100)) + '%'; tr.appendChild(fill); b.appendChild(tr);
+        b.appendChild(el('span', 'n', String(r.v))); if (onTap) b.onclick = function () { onTap(r); }; bx.appendChild(b);
+      });
+      c.appendChild(bx); grid.appendChild(c);
+    };
+    var ask = function (r) { inp.value = r.name; inp.oninput(); q.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    bars('أكثر أسامي الرجال', 'm', d.list.filter(function (e) { return e.m; }).sort(function (a, b) { return b.m - a.m; }).slice(0, 10).map(function (e) { return { name: e.name, v: e.m }; }), ask);
+    if (!st.hideF) bars('أكثر أسامي النساء', 'f', d.list.filter(function (e) { return e.f; }).sort(function (a, b) { return b.f - a.f; }).slice(0, 10).map(function (e) { return { name: e.name, v: e.f }; }), ask);
+    // a few facts, each opens its place in the tree
+    var fc = el('div', 'stc'); fc.appendChild(el('h3', '', 'تدري إن…')); var facts = el('div', 'facts'); fc.appendChild(facts);
+    var fact = function (e, n, txt, who, fn) { var b = el('button', 'fact'); b.type = 'button'; b.appendChild(el('span', 'e', e)); b.appendChild(el('b', '', n)); b.appendChild(el('small', '', txt)); if (who) b.appendChild(el('em', '', who)); if (fn) b.onclick = fn; facts.appendChild(b); };
+    var famTop = Object.keys(d.fams).sort(function (a, b) { return d.fams[b] - d.fams[a]; });
+    if (d.kidsMax) fact('👨‍👧‍👦', d.kidsMax.c + ' عيال', 'أكثر واحد عنده عيال', d.kidsMax.n.name, function () { go('#' + base() + '/t/' + d.kidsMax.t.id + '/' + d.kidsMax.n.i); });
+    if (d.deep) fact('🌳', d.deep.c + ' أجيال', 'أطول سلسلة بشجرة وحدة', famLabel(d.deep.t.fam), function () { go('#' + base() + '/t/' + d.deep.t.id + '/' + d.deep.n.i); });
+    if (famTop[0]) fact('🏠', d.fams[famTop[0]].toLocaleString('en-US') + ' اسم', 'أكبر عائلة بالأسامي', famTop[0]);
+    var once = d.list.filter(function (e) { return e.m + e.f === 1; }).length;
+    fact('✨', String(once), 'اسم ما تكرر ولا مرة');
+    if (d.hw) fact('✍', String(d.hw), 'اسم مكتوب بخط اليد بالأصل');
+    if (!st.hideF) fact('⚖️', Math.round(d.men / Math.max(1, d.men + d.women) * 100) + '%', 'رجال وأولاد، والباقي نساء وبنات');
+    grid.appendChild(fc);
+    bars('الأسامي بكل عائلة', 'fm', famTop.map(function (f) { return { name: f, v: d.fams[f] }; }), null);
+  }
+
   function search() {
     var q = norm($('h-q').value), box = $('h-res');
     box.textContent = '';
@@ -1106,6 +1199,8 @@
   /* ---------- start ---------- */
   $('go-home').onclick = function () { if (st.book) go('#' + base()); };
   $('t-back').onclick = function () { go('#' + base()); };
+  $('s-back').onclick = function () { go('#' + base()); };
+  $('h-stats').onclick = function () { go('#' + base() + '/stats'); };
   $('t-full').onclick = function () { go('#'); };  // from a shared tree to the whole book
   $('r-back').onclick = function () { history.length > 1 ? history.back() : go('#' + base()); };
   $('bar-review').onclick = function () { go('#' + base() + '/review'); };

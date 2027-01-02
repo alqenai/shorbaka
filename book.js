@@ -1405,8 +1405,8 @@
       b.appendChild(s);
     });
   }
-  function pickWhich(i) { var w = findIn(st.tree, i); if (!w) return; chooseOf(w.n, pickConfirm, 'تبي تربط مين؟'); }
-  function pickStart(n) { chooseOf(n, pickBegin, 'تبي تربط مين؟'); }
+  function pickWhich(i) { var w = findIn(st.tree, i); if (!w) return; chooseOf(w.n, pickConfirm, 'منو تبي تربط؟'); }
+  function pickStart(n) { chooseOf(n, pickBegin, 'منو تبي تربط؟'); }
   function pickBegin(key) {
     var w = findIn(st.tree, key); if (!w) return; var n = w.n;
     st.pick = { tree: st.tree.id, i: key, n: n, full: w.full };

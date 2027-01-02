@@ -275,7 +275,7 @@
       var nb = {};
       [['add', sx.added || 0, 'اسم جديد'], ['edit', sx.edited || 0, 'تعديل']].forEach(function (x) {
         var c = el('button', 'nw'); c.type = 'button'; nb[x[0]] = el('b', '', Number(x[1]).toLocaleString('en-US'));
-        c.appendChild(nb[x[0]]); c.appendChild(el('small', '', x[2] + ' ‹')); c.onclick = function () { newsSheet(x[0]); }; two.appendChild(c);
+        c.appendChild(nb[x[0]]); c.appendChild(el('small', '', x[2] + ' ‹')); c.onclick = function () { newsCard(x[0], fc); }; two.appendChild(c);
       });
       sc.appendChild(two); facts.appendChild(sc);
       loadNews().then(function (rows) {
@@ -317,28 +317,44 @@
     if (st.news && Date.now() - st.news.at < 60000) return Promise.resolve(st.news.rows);
     return rpc('book_news').then(function (r) { st.news = { at: Date.now(), rows: r || [] }; return st.news.rows; });
   }
-  function newsSheet(kind) {
-    openSheet(function (b) {
-      var h = el('h2', '', kind === 'add' ? 'الأسامي الجديدة' : 'التعديلات'); b.appendChild(h);
-      var list = el('div', 'nwl'); list.textContent = 'لحظة…'; b.appendChild(list);
-      var back = el('button', 'big soft', 'رجوع'); back.type = 'button'; back.style.marginTop = '12px'; back.onclick = closeSheet; b.appendChild(back);
-      loadNews().then(function (rows) {
-        rows = rows.filter(function (r) { return r.kind === kind && !(st.hideF && r.g === 'f'); });
-        list.textContent = '';
-        h.textContent = rows.length + (kind === 'add' ? ' اسم جديد' : ' تعديل');
-        b.insertBefore(el('p', 'sub', kind === 'add' ? 'أسامي انضافت للشجرة من بداية النسخة الإلكترونية. اضغط على الاسم تشوف مكانه.' : 'أسامي تعدلت معلوماتها (الاسم، التواريخ، الأم…) من بداية النسخة الإلكترونية.'), list);
-        if (!rows.length) { list.appendChild(el('p', 'sub', 'للحين ما في شي.')); return; }
-        rows.forEach(function (r) {
+  // the list opens in its own card under the facts (Ali: not a pop-up, it will grow), each name with its date
+  function newsDate(at) {
+    if (!at) return '';
+    var M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    var d = new Date(new Date(at).getTime() + 3 * 3600000);  // Kuwait
+    return d.getUTCDate() + ' ' + M[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  }
+  function newsCard(kind, after) {
+    var old = $('nw-card');
+    if (old) { var same = old.dataset.kind === kind; old.remove(); if (same) return; }
+    var c = el('div', 'stc nwc'); c.id = 'nw-card'; c.dataset.kind = kind;
+    var hd = el('div', 'nwh'), h = el('h3', '', kind === 'add' ? 'الأسامي الجديدة' : 'التعديلات'), x = el('button', 'nwx', '✕');
+    x.type = 'button'; x.setAttribute('aria-label', 'سكّر'); x.onclick = function () { c.remove(); };
+    hd.appendChild(h); hd.appendChild(x); c.appendChild(hd);
+    var list = el('div', 'nwl'); list.textContent = 'لحظة…'; c.appendChild(list);
+    after.parentNode.insertBefore(c, after.nextSibling);
+    c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    loadNews().then(function (rows) {
+      rows = rows.filter(function (r) { return r.kind === kind && !(st.hideF && r.g === 'f'); });
+      list.textContent = '';
+      h.textContent = rows.length + (kind === 'add' ? ' اسم جديد' : ' تعديل');
+      if (!rows.length) { list.appendChild(el('p', 'sub', 'للحين ما في شي.')); return; }
+      var shown = 0, more = el('button', 'big soft', '');
+      more.type = 'button';
+      var put = function () {
+        rows.slice(shown, shown + 20).forEach(function (r) {
           var it = el('button', 'nwi ' + (r.g === 'f' ? 'f' : 'm')); it.type = 'button';
-          it.appendChild(el('b', '', r.name));
-          var sub = [r.under ? (r.g === 'f' ? 'بنت ' : 'ولد ') + r.under : '', famLabel(r.fam || '')].filter(Boolean).join(' · ');
-          it.appendChild(el('small', '', sub));
+          var top = el('div', 'nwt'); top.appendChild(el('b', '', r.name)); top.appendChild(el('span', 'dt', newsDate(r.at))); it.appendChild(top);
+          it.appendChild(el('small', '', [r.under ? (r.g === 'f' ? 'بنت ' : 'ولد ') + r.under : '', famLabel(r.fam || '')].filter(Boolean).join(' · ')));
           if (r.was) it.appendChild(el('small', 'was', 'كان: ' + r.was));
-          it.onclick = function () { closeSheet(); go('#' + base() + '/t/' + r.tree + '/' + r.i); };
+          it.onclick = function () { go('#' + base() + '/t/' + r.tree + '/' + r.i); };
           list.appendChild(it);
         });
-      }).catch(function () { list.textContent = 'ما قدرنا نجيبها، جرّب مرة ثانية.'; });
-    });
+        shown = Math.min(rows.length, shown + 20);
+        more.hidden = shown >= rows.length; more.textContent = 'اعرض الباقي (' + (rows.length - shown) + ')';
+      };
+      more.onclick = put; put(); c.appendChild(more);
+    }).catch(function () { list.textContent = 'ما قدرنا نجيبها، جرّب مرة ثانية.'; });
   }
 
   function search() {

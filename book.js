@@ -366,7 +366,7 @@
     box.textContent = '';
     if (q.length < 2) { box.hidden = true; return; }
     var hits = [];
-    // a name with its father and grandfathers after it («علي فيصل» finds every علي whose father is فيصل)
+    // a name with its father and grandfathers after it («name father» finds every such name whose father has that name)
     var walk = function (t, list, chain, raw) {
       (list || []).forEach(function (n) {
         var full = norm(n.name) + (chain ? ' ' + chain : ''), fullRaw = String(n.name || '').replace(/؟/g, '').trim() + (raw ? ' ' + raw : '');
@@ -605,7 +605,7 @@
       }
       var isMe = st.me && st.me.tree === st.tree.id && st.me.i === n.i;
       if (isMe) b.appendChild(el('p', 'meis', st.me.status === 'yes' ? '📍 هذا أنت' : '⏳ قلت «هذا أنا»، ينتظر موافقة المشرف'));
-      else { var kr = kinTo(st.tree.id, n.i); if (kr) b.appendChild(el('p', 'kinis', '📍 يصير لك: ' + kr)); }
+      else { var kr = kinTo(st.tree.id, n.i); if (kr) { var kb = el('div', 'kinis'); kb.appendChild(el('b', '', '📍 يصير لك: ' + kr.word)); if (kr.path) kb.appendChild(el('small', '', kr.path)); b.appendChild(kb); } }
       if (isMe && st.me.status === 'yes' && !canEdit()) add('🛡 أبي أصير مشرف', 'line', function () { need(function () { modForm(n); }); });
       else if (!st.me) add('🙋 هذا أنا', 'line', function () { need(function () { if (st.me) { closeSheet(); toast('اخترت اسمك قبل'); } else meForm(n); }); });
       if (n.hx) b.appendChild(el('p', 'meis', isMe ? '🔒 اسمك مخفي، محد يشوفه غيرك والمشرفين' : '🔒 مخفي بطلب صاحبه، يشوفه المشرفين بس'));
@@ -1405,8 +1405,8 @@
       b.appendChild(s);
     });
   }
-  function pickWhich(i) { var w = findIn(st.tree, i); if (!w) return; chooseOf(w.n, pickConfirm, 'تبي تربط مين؟'); }
-  function pickStart(n) { chooseOf(n, pickBegin, 'تبي تربط مين؟'); }
+  function pickWhich(i) { var w = findIn(st.tree, i); if (!w) return; chooseOf(w.n, pickConfirm, 'منو تبي تربط؟'); }
+  function pickStart(n) { chooseOf(n, pickBegin, 'منو تبي تربط؟'); }
   function pickBegin(key) {
     var w = findIn(st.tree, key); if (!w) return; var n = w.n;
     st.pick = { tree: st.tree.id, i: key, n: n, full: w.full };
@@ -1583,44 +1583,31 @@
     }); });
     if (!best) return '';
     var me = pathTo(best[0]), him = pathTo(best[1]), a = best[0].d, b = best[1].d;
-    if (a < 0 || (a === 0 && b === 0)) return '';
-    var M = function (o) { return o.n.g !== 'f'; }, X = him[0], xm = M(X);
+    if (a === 0 && b === 0) return '';
+    var M = function (o) { return o.n.g !== 'f'; }, first = function (o) { return String(o.n.name || '').split(' ')[0]; };
     var kid = function (o) { return M(o) ? 'ولد' : 'بنت'; };
-    var my1 = me[1], my2 = me[2];
-    if (a === 0) {
-      if (b === 1) return xm ? 'ولدك' : 'بنتك';
-      if (b === 2) return kid(X) + ' ' + (M(him[1]) ? 'ولدك' : 'بنتك');
-      return xm ? 'من أحفادك' : 'من حفيداتك';
+    // my ancestor j levels up: أبوك، جدك، جد أبوك، جد جدك…
+    var T = function (j) { return j === 1 ? (M(me[1]) ? 'أبوك' : 'أمك') : j === 2 ? (M(me[2]) ? 'جدك' : 'جدتك') : (M(me[j]) ? 'جد ' : 'جدة ') + T(j - 2); };
+    var word;
+    if (b === 0) word = a === 2 ? T(2) + '، ' + (M(me[2]) ? 'أبو ' : 'أم ') + T(1) : T(a);
+    else {
+      var down = him.slice(0, b - 1).map(kid).join(' ');  // from him up to the one who is my relative's child
+      var top;
+      if (a === 0) top = M(him[b - 1]) ? 'ولدك' : 'بنتك';
+      else if (a === 1) top = M(him[b - 1]) ? 'أخوك' : 'أختك';
+      else {  // brother or sister of my ancestor a-1 levels up: عمك، خالتك، عم أبوك، خال جدك…
+        var p = him[b - 1], dadSide = M(me[a - 1]);
+        var u = dadSide ? (M(p) ? 'عم' : 'عمة') : (M(p) ? 'خال' : 'خالة');
+        top = a === 2 ? (u === 'عمة' ? 'عمتك' : u === 'خالة' ? 'خالتك' : u + 'ك') : u + ' ' + T(a - 2);
+      }
+      word = (down ? down + ' ' : '') + top;
     }
-    if (b === 0) {
-      if (a === 1) return xm ? 'أبوك' : 'أمك';
-      if (a === 2) return (xm ? 'جدك، ' + (xm ? 'أبو ' : '') : 'جدتك، أم ') + (M(my1) ? 'أبوك' : 'أمك');
-      if (a === 3) return (xm ? 'جد ' : 'جدة ') + (M(my1) ? 'أبوك' : 'أمك');
-      return xm ? 'من أجدادك' : 'من جداتك';
-    }
-    var sib = function (o) { return M(o) ? 'أخوك' : 'أختك'; };
-    var unc = function (o, via) { return via ? (M(o) ? 'عم' : 'عمة') : (M(o) ? 'خال' : 'خالة'); };
-    if (a === 1) {
-      if (b === 1) return xm ? 'أخوك' : 'أختك';
-      if (b === 2) return kid(X) + ' ' + sib(him[1]);
-      if (b === 3) return kid(X) + ' ' + kid(him[1]) + ' ' + sib(him[2]);
-    }
-    if (a === 2) {
-      var u = function (o) { return unc(o, M(my1)) + 'ك'; };
-      if (b === 1) return u(X).replace('عمةك', 'عمتك').replace('خالةك', 'خالتك');
-      var fix = function (t) { return t.replace('عمةك', 'عمتك').replace('خالةك', 'خالتك'); };
-      if (b === 2) return kid(X) + ' ' + fix(u(him[1]));
-      if (b === 3) return kid(X) + ' ' + kid(him[1]) + ' ' + fix(u(him[2]));
-    }
-    if (a === 3) {
-      var par = M(my1) ? 'أبوك' : 'أمك', u3 = function (o) { return unc(o, M(my2)) + ' ' + par; };
-      if (b === 1) return u3(X);
-      if (b === 2) return kid(X) + ' ' + u3(him[1]);
-    }
-    var top = me[a].n.name.split(' ')[0];
-    return 'من نفس العائلة، ' + (M(me[a]) ? 'جدكم ' : 'جدتكم ') + top;
+    // the whole way, step by step: «أبوك … ← أمه … ← أبوها … ← ولده …»
+    var steps = [], prev = me[0];
+    for (var k = 1; k <= a; k++) { steps.push((k === 1 ? (M(me[1]) ? 'أبوك' : 'أمك') : (M(me[k]) ? 'أبو' : 'أم') + (M(prev) ? 'ه' : 'ها')) + ' ' + first(me[k])); prev = me[k]; }
+    for (var j = b - 1; j >= 0; j--) { steps.push((a === 0 && j === b - 1 ? (M(him[j]) ? 'ولدك' : 'بنتك') : kid(him[j]) + (M(prev) ? 'ه' : 'ها')) + ' ' + first(him[j])); prev = him[j]; }
+    return { word: word, path: a + b >= 2 ? steps.join(' ← ') : '' };
   }
-
   /* ---------- admins ---------- */
   function showReview() {
     view('v-review'); document.body.classList.remove('wide'); linkCount();

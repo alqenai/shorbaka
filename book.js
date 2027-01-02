@@ -1521,42 +1521,68 @@
 
 
   /* ---------- «شنو يصير لي؟»: once you picked yourself («ويني»), each name says what it is to you ---------- */
-  // ancestors from a person up, crossing to another tree where a «نفس الشخص» link says the top is the same person there
-  function upLine(tree, i) {
-    var out = [], seen = {}, t = treeById(tree), id = i, guard = 0;
-    while (t && id && guard++ < 60) {
-      var par = {}, node = null;
-      OPS.walk(t.roots, function (n, up) { par[n.i] = up; if (n.i === id) node = n; });
-      if (!node) break;
-      var cur = node, hop = null;
-      while (cur && guard++ < 60) {
-        var key = t.id + '/' + cur.i; if (seen[key]) return out; seen[key] = true;
-        var keys = [key];
-        (st.links || []).forEach(function (l) { if (l.k !== 'same') return; if (l.a + '/' + l.ai === key) keys.push(l.b + '/' + l.bi); if (l.b + '/' + l.bi === key) keys.push(l.a + '/' + l.ai); });
-        out.push({ n: cur, keys: keys });
-        if (!par[cur.i]) {  // the top of this tree: go on in the tree it is linked to, if any
-          (st.links || []).forEach(function (l) { if (l.k !== 'same' || hop) return; if (l.a === t.id && l.ai === cur.i && String(l.bi).indexOf('~') < 0) hop = { t: l.b, i: l.bi }; else if (l.b === t.id && l.bi === cur.i && String(l.ai).indexOf('~') < 0) hop = { t: l.a, i: l.ai }; });
-          break;
-        }
-        cur = par[cur.i];
-      }
-      if (!hop) break;
-      t = treeById(hop.t); id = hop.i; seen[hop.t + '/' + hop.i] = true;
-      // the linked person is the same one: carry on from their parent
-      var p2 = {}, nn = null; OPS.walk(t ? t.roots : [], function (n, up) { p2[n.i] = up; if (n.i === id) nn = n; });
-      if (!nn || !p2[nn.i]) break;
-      id = p2[nn.i].i;
+  // every ancestor of a person, nearest first: the parent in the tree; at a tree's top, the same person's parent
+  // in the tree it is linked to («نفس الشخص»); and a mother who lives in another tree, linked to the mother pill
+  // over the kids (or to the father, when he has one wife only)
+  function nodeAt(tree, i) {
+    var t = treeById(tree), par = {}, node = null;
+    if (!t) return null;
+    OPS.walk(t.roots, function (n, up) { par[n.i] = up; if (n.i === i) node = n; });
+    return node ? { t: t, n: node, up: par[i] || null, par: par } : null;
+  }
+  function sameKeys(key) {
+    var out = [key];
+    (st.links || []).forEach(function (l) { if (l.k !== 'same') return; if (l.a + '/' + l.ai === key) out.push(l.b + '/' + l.bi); if (l.b + '/' + l.bi === key) out.push(l.a + '/' + l.ai); });
+    return out;
+  }
+  function otherEnd(l, tree, id) { return l.a === tree && l.ai === id ? { t: l.b, i: l.bi } : l.b === tree && l.bi === id ? { t: l.a, i: l.ai } : null; }
+  function parentsOf(tree, i) {
+    var at = nodeAt(tree, i), out = [];
+    if (!at) return out;
+    if (at.up) out.push({ t: tree, i: at.up.i });
+    else (st.links || []).forEach(function (l) {  // top of the tree, the same person elsewhere: their parent there
+      if (l.k !== 'same') return; var o = otherEnd(l, tree, i); if (!o || String(o.i).indexOf('~') >= 0) return;
+      var there = nodeAt(o.t, o.i); if (there && there.up) out.push({ t: o.t, i: there.up.i });
+    });
+    if (at.up) {  // his mother, if she is a person in a tree (linked to her pill, or to him with one wife only)
+      var dad = at.up, grp = (dad.groups || []).filter(function (g) { return (g.kids || []).indexOf(at.n) >= 0; })[0], lab = grp && grp.label;
+      var wives = spouseTexts(dad);
+      (st.links || []).forEach(function (l) {
+        var o = lab ? otherEnd(l, tree, dad.i + '~' + lab) : null;
+        if (!o) { o = otherEnd(l, tree, dad.i); if (!o || l.k !== 'spouse') o = null; else if (lab ? norm(lab).indexOf(norm(String((nodeAt(o.t, o.i) || { n: { name: '' } }).n.name).split(' ')[0])) < 0 : wives.length > 1) o = null; }
+        if (!o || String(o.i).indexOf('~') >= 0) return;
+        var w = nodeAt(o.t, o.i); if (w && w.n.g === 'f') out.push({ t: o.t, i: o.i });
+      });
     }
     return out;
   }
+  function ancestors(tree, i) {
+    var start = nodeAt(tree, i); if (!start) return [];
+    var list = [{ t: tree, n: start.n, keys: sameKeys(tree + '/' + i), d: 0, prev: null }], seen = {}, q = 0;
+    list[0].keys.forEach(function (k) { seen[k] = true; });
+    while (q < list.length && list.length < 400) {
+      var e = list[q++];
+      if (e.d >= 12) continue;
+      parentsOf(e.t, e.n.i).forEach(function (p) {
+        var key = p.t + '/' + p.i; if (seen[key]) return;
+        var at = nodeAt(p.t, p.i); if (!at) return;
+        var ks = sameKeys(key); ks.forEach(function (k) { seen[k] = true; });
+        list.push({ t: p.t, n: at.n, keys: ks, d: e.d + 1, prev: e });
+      });
+    }
+    return list;
+  }
+  function pathTo(e) { var out = []; while (e) { out.unshift(e); e = e.prev; } return out; }  // from the person up to e
   function kinTo(tree, i) {
     if (!st.me || !st.links) return '';
-    var me = upLine(st.me.tree, st.me.i), him = upLine(tree, i);
-    if (!me.length || !him.length) return '';
-    var a = -1, b = -1;
-    for (var x = 0; x < me.length && a < 0; x++) for (var y = 0; y < him.length; y++) {
-      if (me[x].keys.some(function (k) { return him[y].keys.indexOf(k) >= 0; })) { a = x; b = y; break; }
-    }
+    var A1 = ancestors(st.me.tree, st.me.i), B1 = ancestors(tree, i);
+    if (!A1.length || !B1.length) return '';
+    var best = null;
+    A1.forEach(function (x) { B1.forEach(function (y) {
+      if ((!best || x.d + y.d < best[0].d + best[1].d) && x.keys.some(function (k) { return y.keys.indexOf(k) >= 0; })) best = [x, y];
+    }); });
+    if (!best) return '';
+    var me = pathTo(best[0]), him = pathTo(best[1]), a = best[0].d, b = best[1].d;
     if (a < 0 || (a === 0 && b === 0)) return '';
     var M = function (o) { return o.n.g !== 'f'; }, X = him[0], xm = M(X);
     var kid = function (o) { return M(o) ? 'ولد' : 'بنت'; };

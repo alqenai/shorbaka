@@ -296,10 +296,7 @@
       if (!st.book.admin) {
         var mb = el('button', 'big navy', '🛡 أبي أصير مشرف'); mb.type = 'button'; mb.style.marginTop = '10px';
         mb.onclick = function () {
-          var me = st.me && st.me.status === 'yes' ? st.book.trees.filter(function (t) { return t.id === st.me.tree; })[0] : null;
-          var n = me && OPS.find(me.roots, st.me.i);
-          if (!n) { toast('حدد اسمك أول: دوّر عليه بالشجرة واضغط «هذا أنا»'); return; }
-          st.tree = me; need(function () { modForm(n); });
+          need(modAsk);
         };
         uc.appendChild(mb);
       }
@@ -614,13 +611,13 @@
     tog.appendChild(document.createTextNode(p.g === 'f' ? 'متوفية' : 'متوفي')); tog.appendChild(x); f.appendChild(tog);
     return function () { return { b: b.value.trim(), d: d.value.trim(), x: x.checked || !!d.value.trim() }; };
   }
-  function formSheet(title, build, submit) {
+  function formSheet(title, build, submit, ownTel) {
     openSheet(function (b) {
       b.appendChild(el('h2', '', title));
       var f = el('div', 'f'), get = build(f);
       // the first suggestion asks for the member's mobile once; the admins keep it to call if needed
       var tel = null;
-      if (!canEdit() && !st.phone) {
+      if (!canEdit() && !st.phone && !ownTel) {
         tel = field(f, 'رقم موبايلك', input('', '')); tel.type = 'tel'; tel.inputMode = 'tel'; tel.dir = 'ltr'; tel.autocomplete = 'tel';
         f.appendChild(el('p', 'small', 'نطلبه مرة وحدة بس، ويظل عند المشرفين علشان لو احتاجوا يتصلون عليك.'));
       }
@@ -707,13 +704,33 @@
       };
     }, send);
   }
+  // «أبي أصير مشرف» (Ali): only after the person has set where they are («هذا أنا», confirmed); the choices are
+  // then named after their own place: my tree / my whole family / the whole book
+  function modAsk() {
+    var me = st.me && st.me.status === 'yes' ? st.book.trees.filter(function (t) { return t.id === st.me.tree; })[0] : null;
+    var n = me && OPS.find(me.roots, st.me.i);
+    if (n) { st.tree = me; modForm(n); return; }
+    var wait = st.me && st.me.status !== 'yes';
+    openSheet(function (b) {
+      b.appendChild(el('h2', '', 'أبي أصير مشرف'));
+      b.appendChild(el('p', 'sub', wait ? 'اخترت مكانك بالشجرة، وينتظر موافقة المشرف. أول ما يوافق تقدر تطلب تصير مشرف.'
+        : 'أول شي حدد وينك بالشجرة: دوّر على اسمك، اضغط عليه، واختار «🙋 هذا أنا». بعد ما يتأكد المشرف تقدر تطلب تصير مشرف.'));
+      if (!wait) {
+        var s = el('button', 'big navy', '🔎 دوّر على اسمي'); s.type = 'button'; s.style.marginTop = '14px';
+        s.onclick = function () { closeSheet(); go('#' + base()); setTimeout(function () { var q = $('h-q'); if (q) { q.scrollIntoView({ block: 'center' }); q.focus(); } }, 250); };
+        b.appendChild(s);
+      }
+      var x = el('button', 'big soft', 'رجوع'); x.type = 'button'; x.style.marginTop = '8px'; x.onclick = closeSheet; b.appendChild(x);
+    });
+  }
   function modForm(n) {
     formSheet('أبي أصير مشرف', function (f) {
       f.appendChild(el('p', 'sub', 'المشرف يوافق على الإضافات والتعديلات ويعدل بنفسه. اختار على وين، وحط رقمك علشان نتواصل معاك.'));
-      var sc = 'tree', seg = el('div', 'seg');
-      var opts = [['tree', 'هالشجرة'], ['fam', famLabel(st.tree.fam)], ['all', 'كل العائلة']];
+      var sc = 'tree', seg = el('div', 'pick');
+      var root = st.tree.roots[0] && st.tree.roots[0].name, all = ((st.book.meta && st.book.meta.title) || 'العائلة').replace(/^شجرة\s+/, '');
+      var opts = [['tree', 'شجرتي بس', root ? 'شجرة ' + root : ''], ['fam', 'عائلتي كاملة', famLabel(st.tree.fam)], ['all', 'كل العائلة', all]];
       opts.forEach(function (o) {
-        var b = el('button', '', o[1]); b.type = 'button';
+        var b = el('button'); b.type = 'button'; b.appendChild(el('b', '', o[1])); if (o[2]) b.appendChild(el('small', '', o[2]));
         b.onclick = function () { sc = o[0]; seg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); };
         b.setAttribute('aria-pressed', String(o[0] === sc)); seg.appendChild(b);
       });
@@ -729,7 +746,7 @@
         if (r && r.error) { var e = new Error(r.error); e.say = 'ما ضبط، جرّب مرة ثانية.'; throw e; }
         closeSheet(); toast('وصل طلبك للمشرف ✓');
       });
-    });
+    }, true);
   }
   function kidMomForm(n, dad, was) {
     formSheet('أم «' + n.name + '»', function (f) {

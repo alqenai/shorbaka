@@ -156,10 +156,16 @@
     // the original file's introduction (kept in the database with the book, never in the code)
     var intro = meta.intro || [], it = $('h-intro-t'); it.textContent = '';
     $('h-intro').hidden = !intro.length;
-    $('h-intro-h').textContent = 'مقدمة ' + (meta.title || 'الملف');
+    $('h-intro-h').textContent = 'مقدمة ' + (meta.title || 'الملف') + ' الإلكترونية';
     intro.forEach(function (t) {
       var hw = /^✍/.test(t), x = hw ? t.replace(/^✍\s*/, '') + ' (بخط اليد)' : t;
-      it.appendChild(el('p', /^\{/.test(t) ? 'ayah' : hw ? 'hw' : /^والحمد لله/.test(t) ? 'sig' : '', x));
+      var p = el('p', /^\{/.test(t) ? 'ayah' : hw ? 'hw' : /^والحمد لله/.test(t) ? 'sig' : '');
+      // a web address in the text becomes a link (Ali: the family's own site)
+      x.split(/((?:https?:\/\/)?(?:www\.)?[a-z0-9-]+\.(?:net|com|org)(?:\/\S*)?)/i).forEach(function (part, i) {
+        if (i % 2) { var a = el('a', 'lnk', part); a.href = /^http/.test(part) ? part : 'https://' + part; a.target = '_blank'; a.rel = 'noopener'; a.dir = 'ltr'; p.appendChild(a); }
+        else if (part) p.appendChild(document.createTextNode(part));
+      });
+      it.appendChild(p);
     });
     if (intro.length && meta.original) {
       var ob = el('button', 'orig', '📄 افتح المقدمة من الملف الأصلي'); ob.type = 'button';

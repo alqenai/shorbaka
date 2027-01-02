@@ -664,7 +664,7 @@
       if (n.g !== 'f') {
         sel = field(f, 'أمه / أمها', el('select'));
         var opt = function (v, t) { var o = el('option', '', t); o.value = v; sel.appendChild(o); };
-        opt('', 'ما أعرف / بدون'); labels.forEach(function (l) { opt('L:' + l, l.replace(/^✍\s*/, '')); }); lone.forEach(function (w) { opt('W:' + w, w); }); opt('N', 'أم ثانية…');
+        opt('', 'غير محدد'); labels.forEach(function (l) { opt('L:' + l, l.replace(/^✍\s*/, '')); }); lone.forEach(function (w) { opt('W:' + w, w); }); opt('N', 'أم ثانية…');
         other = input('', 'اسم الأم'); other.hidden = true; other.style.marginTop = '6px'; f.appendChild(other);
         sel.onchange = function () { other.hidden = sel.value !== 'N'; if (!other.hidden) other.focus(); };
       }
@@ -707,7 +707,7 @@
     formSheet('أم «' + n.name + '»', function (f) {
       var sel = field(f, 'أمه / أمها', el('select'));
       var opt = function (v, t) { var o = el('option', '', t); o.value = v; sel.appendChild(o); return o; };
-      opt('', 'بدون / ما أعرف');
+      opt('', 'غير محدد');
       (dad.groups || []).filter(function (g) { return g.label && !/^(✍\s*)?زوجته/.test(g.label); }).forEach(function (g) {
         var o = opt('L:' + g.label, g.label.replace(/^✍\s*/, '')); if ((g.kids || []).indexOf(n) >= 0) o.selected = true;
       });

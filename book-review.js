@@ -188,7 +188,7 @@
       return { title: 'إضافة ' + under, before: ['—'], after: lines(op.p).concat(m ? [m] : []) };
     }
     if (op.t === 'wife') return { title: 'إضافة زوجة لـ«' + (op.of_name || '') + '»', before: ['—'], after: ['زوجته ' + (op.name || '')] };
-    if (op.t === 'kidmom') { var km = clean(op.new_mother) || bare(op.mother || ''); return { title: 'أم «' + (op.kid_name || '') + '» بن «' + (op.of_name || '') + '»', before: [op.was || 'بدون'], after: [km || 'بدون'] }; }
+    if (op.t === 'kidmom') { var km = clean(op.new_mother) || bare(op.mother || ''); return { title: 'أم «' + (op.kid_name || '') + '» بن «' + (op.of_name || '') + '»', before: [op.was || 'غير محدد'], after: [km || 'غير محدد'] }; }
     if (op.t === 'mom') return { title: (clean(op.name) ? 'تعديل اسم ' : 'شيل اسم ') + (/زوجته/.test(op.label) ? 'الزوجة' : 'الأم') + ' تحت «' + (op.of_name || '') + '»', before: [String(op.label || '').replace(/^N:/, '').replace(/^✍\s*/, '')], after: [clean(op.name) ? ((String(op.label || '').replace(/^N:/, '').replace(/^✍\s*/, '').match(/^(امهم|أمهم|امه|امها|زوجته|ابوهم|أبوهم|والدهم)\s/) || [0, 'امهم'])[1] + ' ' + clean(op.name)) : 'بدون اسم الأم'] };
     if (op.t === 'ok') return { title: 'الاسم صحيح: «' + (op.of_name || '') + '»', before: [op.of_name || ''], after: [clean(String(op.of_name || '').replace(/[؟?]/g, ' '))] };
     if (op.t === 'mod') return { title: 'يبي يصير مشرف على ' + (op.scope === 'all' ? 'كل العائلة' : op.scope === 'fam' ? (/^صفحات/.test(op.fam || '') ? '' : 'عائلة ') + (op.fam || '') : 'شجرة «' + (op.of_name || '') + '»'), before: [], after: ['📞 ' + (op.phone || '')] };

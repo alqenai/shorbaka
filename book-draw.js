@@ -66,8 +66,8 @@
       const f = n.g === 'f', self = !!n.hx && !(SCREEN && n.name), hide = (HIDE_F && f) || self;
       const notes = hide ? [] : (n.chg ? [CHG + (n.chg === 'add' ? (n.chBy ? 'أضافه ' + n.chBy : 'إضافة جديدة') : (n.chBy ? 'عدّله ' + n.chBy : 'معدّل'))] : []).concat(SHOW.dead === 'on' && isDead(n) ? [DEAD + (f ? 'متوفية' : 'متوفي')] : []).concat((n.notes || []).filter(t => !(HIDE_F && womanLine(t)) && lineOk(t)), lifeLine(n) ? [lifeLine(n)] : []);
       return { i: n.i, name: hide ? '' : String(n.name || ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),
-        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, chg: hide ? null : n.chg || null, sgNew: !!n.sgNew, sgEd: !!n.sgEd, sgDel: !!n.sgDel, me: !!n.me, vf: !!n.vf, lk: !!n.lk && !hide, lkhl: !!n.lkhl && !hide, hidden: hide, hidSelf: self, hxSeen: !!n.hx && !self,
-        groups: (n.groups || []).map(g => ({ label: g.label && labelOk(g.label) ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : null) : g.label) : null, kids: (function (ks) { return byAge(ks, ks.map(cp)); })((g.kids || []).filter(k => !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length)))) })) };
+        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, chg: hide ? null : n.chg || null, sgNew: !!n.sgNew, sgEd: !!n.sgEd, sgDel: !!n.sgDel, me: !!n.me, vf: !!n.vf, lkl: hide ? [] : (n.lkl || []), lk: !!n.lk && !hide, lkhl: !!n.lkhl && !hide, hidden: hide, hidSelf: self, hxSeen: !!n.hx && !self,
+        groups: (n.groups || []).map(g => ({ raw: g.label || '', label: g.label && labelOk(g.label) ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : null) : g.label) : null, kids: (function (ks) { return byAge(ks, ks.map(cp)); })((g.kids || []).filter(k => !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length)))) })) };
     };
     return (roots || []).map(cp);
   }
@@ -100,8 +100,11 @@
     if (cur) out.push(cur);
     return out;
   }
+  // a spouse written as text (pill or line): tappable on the screen to link, 🔗 when linked
+  const SPOUSE = /^(✍\s*)?(امهم|امه|امها|زوجته|زوجها)\s+/;
   function measure(n) {
-    n.nl = [].concat(...n.notes.map(wrapNote));
+    n.nlSrc = [];
+    n.nl = [].concat(...n.notes.map(t => { const lk = (n.lkl || []).indexOf(t) >= 0, w = wrapNote(lk ? '🔗 ' + t : t); w.forEach(() => n.nlSrc.push(SCREEN && !n.hidden && SPOUSE.test(t) ? t : null)); return w; }));
     const nameW = tw(n.name, BASE.name, 600);
     const notesW = n.nl.map(t => tw(t, BASE.note, 400));
     const topW = (n.top || []).map(t => tw(t, BASE.note, 400));
@@ -112,7 +115,7 @@
     const textW = Math.max(nameW, ...notesW, ...topW);
     n.iw = BASE.r * 2 + 5 + textW + 4;
     n.ih = Math.max(BASE.r * 2 + 2, BASE.name * 1.3 + (n.nl.length + (n.top || []).length) * BASE.note * 1.3) + 3;
-    n.groups.forEach(g => { g.pw = g.label ? tw(g.label, BASE.pill, 500) + 12 : 0; g.kids.forEach(measure); });
+    n.groups.forEach(g => { g.lk = !!g.label && (n.lkl || []).indexOf(g.raw) >= 0; g.pw = g.label ? tw((g.lk ? '🔗 ' : '') + g.label, BASE.pill, 500) + 12 : 0; g.kids.forEach(measure); });
     if (n.stub) { const sw = tw(n.stubText.replace(/\{s\d+\}/, '000'), BASE.note, 600); n.w = Math.max(n.w, sw + 8); n.h += BASE.note * 1.4; n.iw = Math.max(n.iw, BASE.r * 2 + 9 + sw); n.ih += BASE.note * 1.3; }
   }
   const isLeaf = n => !n.groups.some(g => g.kids.length);
@@ -281,7 +284,7 @@
       if (n.unc || n.chg) { const w = tw(n.name, BASE.name, 600); out.push(`<rect x="${tx - w - 2}" y="${ty - BASE.name * 0.95}" width="${w + 4}" height="${BASE.name * 1.3}" rx="2.5" fill="${n.unc ? C.unc : '#ECE5FB'}"/>`); }
       out.push(`<text x="${tx}" y="${ty}" font-size="${BASE.name}" font-weight="600" fill="${n.hw ? C.gold : C.navy}" text-anchor="start" direction="rtl">${esc(n.name)}</text>`);
       ty += BASE.name * 0.2;
-      n.nl.forEach(t => { ty += BASE.note * 1.3; out.push(noteSVG(t, tx, ty, 'start')); });
+      n.nl.forEach((t, k) => { ty += BASE.note * 1.3; out.push(tapL(n.nlSrc[k], noteSVG(t, tx, ty, 'start'))); });
       if (n.stub) { ty += BASE.note * 1.3; out.push(`<text x="${tx}" y="${ty}" font-size="${BASE.note}" font-weight="600" fill="${C.gold}" text-anchor="start" direction="rtl">${esc(n.stubText)}</text>`); }
       return out.join('');
     }
@@ -299,12 +302,13 @@
     if (n.unc || n.chg) { const w = tw(n.name, BASE.name, 600); out.push(`<rect x="${n.x - w / 2 - 2}" y="${ty - BASE.name * 0.95}" width="${w + 4}" height="${BASE.name * 1.3}" rx="2.5" fill="${n.unc ? C.unc : '#ECE5FB'}"/>`); }
     out.push(`<text x="${n.x}" y="${ty}" font-size="${BASE.name}" font-weight="600" fill="${n.hw ? C.gold : C.navy}" text-anchor="middle" direction="rtl">${esc(n.name)}</text>`);
     ty += BASE.name * 0.3;
-    n.nl.forEach(t => { ty += BASE.note * 1.3; out.push(noteSVG(t, n.x, ty - BASE.note * 0.2, 'middle')); });
+    n.nl.forEach((t, k) => { ty += BASE.note * 1.3; out.push(tapL(n.nlSrc[k], noteSVG(t, n.x, ty - BASE.note * 0.2, 'middle'))); });
     if (n.stub) { ty += BASE.note * 1.45; out.push(`<text x="${n.x}" y="${ty}" font-size="${BASE.note}" font-weight="600" fill="${C.gold}" text-anchor="middle" direction="rtl">${esc(n.stubText)}</text>`); }
     return out.join('');
   }
+  function tapL(src, svg) { return src ? `<g class="sp" data-l="${esc(src)}">${svg}</g>` : svg; }
   function pillSVG(g, x, y) {
-    const hw = g.label.startsWith('✍'), t = hw ? g.label.slice(1).trim() : g.label;
+    const hw = g.label.startsWith('✍'), t = (g.lk ? '🔗 ' : '') + (hw ? g.label.slice(1).trim() : g.label);
     const dad = /^(والد|ابو|أبو)/.test(t);
     const w = tw(t, BASE.pill, 500) + 12, h = PILL_H();
     return `<rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${dad ? '#E6F6F4' : C.pill}" stroke="${hw ? C.gold : dad ? C.boy : C.girl}" stroke-width="0.9" ${hw ? 'stroke-dasharray="2 1.6"' : ''}/>` +
@@ -329,7 +333,7 @@
       if (g.label) {
         const pillY = startY + BASE.vgap * 1.3;
         out.push(path(elbow(n.x, startY, gx, pillY, midY)));
-        out.push(pillSVG(g, gx, pillY));
+        out.push(SCREEN && !n.hidden && n.i && SPOUSE.test(g.raw) ? `<g class="nd" data-i="${esc(n.i)}">${tapL(g.raw, pillSVG(g, gx, pillY))}</g>` : pillSVG(g, gx, pillY));
         topY = pillY + PILL_H();
       } else if (hasPill) {
         // no mother: run straight down past the pills

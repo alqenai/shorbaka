@@ -95,7 +95,7 @@
   }
   function countWaiting() {
     return rpc('book_waiting').then(function (r) {
-      st.rows = r || []; st.waiting = st.rows.length; $('bar-review').textContent = 'الاقتراحات' + (st.waiting ? ' (' + st.waiting + ')' : '');
+      st.rows = r || []; st.waiting = st.rows.length; revN(st.waiting);
       if (!$('v-tree').hidden && st.tree) { treeSugg(); draw(); }
     }).catch(function () {});
   }
@@ -763,12 +763,13 @@
     rpc('book_me', { p_code: st.code }).then(function (r) { st.me = r && r.tree ? r : null; meUI(); }).catch(function () {});
     rpc('book_my_phone').then(function (r) { st.phone = r || null; }).catch(function () {});
   }
+  function revN(n) { var e = $('bar-review-n'); e.hidden = !n; e.textContent = n || ''; }
   function meUI() {
     $('h-me').hidden = $('t-me').hidden = true;  // it lives in the top bar now, next to the suggestions
     [$('bar-where')].forEach(function (b) {
       b.hidden = !st.me;
       if (!st.me) return;
-      b.textContent = st.me.status === 'yes' ? '📍 ويني؟' : '⏳ ويني؟';
+      b.innerHTML = '<svg viewBox="0 0 24 24">' + (st.me.status === 'yes' ? '<path d="M12 21s-6-5.5-6-10.5a6 6 0 0 1 12 0C18 15.5 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>' : '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>') + '</svg><span>ويني؟</span>';
       b.title = st.me.status === 'yes' ? '' : '«هذا أنا» ينتظر الموافقة';
       b.onclick = function () { go('#' + base() + '/t/' + st.me.tree + '/' + st.me.i); };
     });
@@ -1073,7 +1074,7 @@
     if (!st.review) st.review = root.BOOKREVIEW.mount($('r-box'), {
       rpc: rpc, owner: !!st.book.owner, book: function () { return st.book; }, upload: upload, toast: toast,
       link: function (tree, node) { return '#' + st.code + '/t/' + tree + (node ? '/' + node : ''); },
-      changed: function (n) { st.waiting = n; $('bar-review').textContent = 'الاقتراحات' + (n ? ' (' + n + ')' : ''); },
+      changed: function (n) { st.waiting = n; revN(n); },
       reload: function () { rpc('book_open', { p_code: st.code }).then(function (b) { if (b) { st.book.trees = b.trees || []; st.book.meta = b.meta; var by = {}; st.fams = []; st.book.trees.forEach(function (t) { if (!by[t.fam]) { by[t.fam] = { name: t.fam, trees: [] }; st.fams.push(by[t.fam]); } by[t.fam].trees.push(t); }); } }); }
     });
     else st.review.refresh();

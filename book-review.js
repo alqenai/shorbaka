@@ -1,6 +1,6 @@
-/* شرباكة: the family book (/q/): what a suggestion changes (BOOKOPS), and the admins' panel to approve
+/* شرباكة: the family book (/qenaat/): what a suggestion changes (BOOKOPS), and the admins' panel to approve
    or turn them down, see the last changes and take one back, choose who else approves, and upload the
-   original memo (BOOKREVIEW). The panel shows on /q/ for the book's admins and in /dash/.
+   original memo (BOOKREVIEW). The panel shows on /qenaat/ for the book's admins and in /dash/.
    A suggestion (op) is one of:
      { t: 'edit', i, was: {name, notes, b, d, x}, set: {name, notes, b, d, x} }   change a person
      { t: 'kid', of, of_name, mother: label | null | '', new_mother, p: {name, g, b, d, x} }   a son or daughter

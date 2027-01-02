@@ -1,4 +1,4 @@
-/* شرباكة: the family book's page (shorbaka.com/q/#code). The code is the only way in; the trees come
+/* شرباكة: the family book's page (its own folder; the hash holds only the route). Sign-in is the way in; the trees come
    from the database (book_open), never from the site's files. Only a signed-in account with the link
    looks (the database refuses anyone else); it suggests a change; the book's admins approve them here (or in /dash/), and their own
    changes go in straight away. Addresses: #code, #code/t/<tree>, #code/t/<tree>/<person>, #code/review. */
@@ -48,17 +48,20 @@
   function famLabel(f) { return (/^صفحات/.test(f) ? '' : 'عائلة ') + f; }
   function treeTitle(t) { return t.roots.length === 1 && !(st.hideF && t.roots[0].g === 'f') ? t.roots[0].name : famLabel(t.fam); }
   // '#code' or '#code.nf' (girls' names hidden: the shared link and everything opened from it)
-  function base(hideF) { return st.code + ((hideF == null ? st.hideF : hideF) ? '.nf' : ''); }
-  function link(treeId, nodeId, hideF, withShow) { return location.origin + '/q/' + (withShow ? showQ() : '') + '#' + base(hideF) + (treeId ? '/t/' + treeId + (nodeId ? '/' + nodeId : '') : ''); }
+  // the hash is only the route: '' (home), 't/<tree>[/<node>]', 'review', 's/<share code>'; 'nf/' in front hides the girls' names
+  function base(hideF) { return (hideF == null ? st.hideF : hideF) ? 'nf' : ''; }
+  function tidyHash(x) { return x.replace(/^#\//, '#'); }
+  var PAGE = location.origin + location.pathname.replace(/index\.html$/, '');
+  function link(treeId, nodeId, hideF, withShow) { return PAGE + (withShow ? showQ() : '') + tidyHash('#' + base(hideF) + (treeId ? '/t/' + treeId + (nodeId ? '/' + nodeId : '') : '')); }
   function view(id) { ['v-wait', 'v-login', 'v-gone', 'v-fail', 'v-home', 'v-tree', 'v-review'].forEach(function (v) { $(v).hidden = v !== id; }); }
   var norm = function (s) { return String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652؟?]/g, '').replace(/\s+/g, ' ').trim(); };
 
   /* ---------- loading ---------- */
   function parseHash() {
     var h = decodeURIComponent(location.hash.replace(/^#/, '')).split('/');
-    var c = (h[0] || '').trim();
-    if (c === 's') return { share: (h[1] || '').trim() };  // #s/<code>: a shared tree, by its own random code
-    return { hideF: /\.nf$/.test(c), code: c.replace(/\.nf$/, ''), tree: h[1] === 't' || h[1] === 'v' ? parseInt(h[2], 10) : null, node: h[1] === 't' ? (h[3] || null) : null, view: h[1] === 'v', review: h[1] === 'review' };
+    if ((h[0] || '').trim() === 's') return { share: (h[1] || '').trim() };  // #s/<code>: a shared tree, by its own random code
+    var hideF = h[0] === 'nf'; if (hideF || h[0] === '') h.shift();
+    return { hideF: hideF, tree: h[0] === 't' || h[0] === 'v' ? parseInt(h[1], 10) : null, node: h[0] === 't' ? (h[2] || null) : null, view: h[0] === 'v', review: h[0] === 'review' };
   }
   function load() {
     var h = parseHash();
@@ -66,7 +69,7 @@
     if (h.share) {
       return rpc('book_share_view', { p_token: h.share }).then(function (r) {
         if (!r || !r.tree) { view('v-gone'); return; }
-        st.code = String(r.code || '').replace(/\.nf$/, ''); st.hideF = /\.nf$/.test(r.code || '');
+        st.hideF = !!r.nf;
         st.book = { meta: r.meta || {}, trees: [r.tree], partial: true, share: h.share, admin: false, owner: false, scope: null, claims: [] };
         st.fams = [{ name: r.tree.fam, trees: [r.tree] }];
         document.title = (r.meta && r.meta.title || 'شجرة العائلة') + ' | شرباكة';
@@ -74,11 +77,14 @@
         route();
       }).catch(function (e) { view('v-fail'); if (root.console) console.warn(e); });
     }
-    st.code = h.code; st.hideF = h.hideF;
-    if (!st.code) { view('v-gone'); return Promise.resolve(); }
-    // everything else needs an account (the database refuses book_open without one)
+    st.hideF = h.hideF;
+    // everything else needs an account (the database gives the book's code only to a signed-in account)
     if (!signedIn()) { st.book = null; $('site-foot').hidden = true; view('v-login'); return Promise.resolve(); }
-    return rpc('book_open', { p_code: st.code }).then(function (b) {
+    return (st.code ? Promise.resolve(st.code) : rpc('book_main_code')).then(function (c) {
+      if (!c) return null;
+      st.code = c;
+      return rpc('book_open', { p_code: st.code });
+    }).then(function (b) {
       if (!b) { view('v-gone'); return; }
       st.book = b;
       b.trees = b.trees || [];
@@ -100,7 +106,7 @@
     }).catch(function () {});
   }
   function route() {
-    if (!st.book) return;
+    if (!st.book) { if (parseHash().share) load(); return; }
     // the footer (credit, Shorbaka, founder) on every page of the book
     $('h-foot').textContent = 'التعديلات والإضافات على مصدر الشجرة الرئيسي تمت عن طريق أبناء العائلة بموافقة المشرفين';
     var fd = $('h-founder'), fdn = (st.book.meta || {}).founder; fd.textContent = '';
@@ -114,7 +120,6 @@
       D.setHideF(st.hideF); closeSheet();
       return showTree(st.book.trees[0], null);
     }
-    if (h.code !== st.code) { load(); return; }
     // leaving a shared tree for the rest of the book: sign in first (or the whole book once signed in)
     if (st.book.partial) { st.book = null; load(); return; }
     if (h.hideF !== st.hideF) { st.hideF = h.hideF; }
@@ -128,7 +133,7 @@
     if (t) return showTree(t, h.node);
     showHome();
   }
-  function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+  function go(hash) { hash = tidyHash(hash); if (location.hash === hash || (hash === '#' && !location.hash)) route(); else location.hash = hash; }
 
   /* ---------- home ---------- */
   function showHome() {
@@ -1043,7 +1048,7 @@
     var list = one ? [one] : fam.trees, tks = {};
     rpc('book_share_many', { p_code: st.code, p_trees: list.map(function (t) { return t.id; }), p_nf: !!hideF }).then(function (r) { tks = r || {}; }).then(function () {
       return root.BOOKPDF.make(st.book, list, {
-        url: function (t) { return tks[t.id] ? location.origin + '/q/' + showQ() + '#s/' + tks[t.id] : link(t.id, null, hideF, true); },
+        url: function (t) { return tks[t.id] ? PAGE + showQ() + '#s/' + tks[t.id] : link(t.id, null, hideF, true); },
         orient: orient, hideF: hideF, all: !!fam.all, show: pdfShow(),
         progress: function (d, all) { bar.style.width = Math.round(d / all * 100) + '%'; }
       });
@@ -1073,7 +1078,7 @@
     view('v-review'); document.body.classList.remove('wide');
     if (!st.review) st.review = root.BOOKREVIEW.mount($('r-box'), {
       rpc: rpc, owner: !!st.book.owner, book: function () { return st.book; }, upload: upload, toast: toast,
-      link: function (tree, node) { return '#' + st.code + '/t/' + tree + (node ? '/' + node : ''); },
+      link: function (tree, node) { return '#t/' + tree + (node ? '/' + node : ''); },
       changed: function (n) { st.waiting = n; revN(n); },
       reload: function () { rpc('book_open', { p_code: st.code }).then(function (b) { if (b) { st.book.trees = b.trees || []; st.book.meta = b.meta; var by = {}; st.fams = []; st.book.trees.forEach(function (t) { if (!by[t.fam]) { by[t.fam] = { name: t.fam, trees: [] }; st.fams.push(by[t.fam]); } by[t.fam].trees.push(t); }); } }); }
     });
@@ -1089,9 +1094,9 @@
   }
 
   /* ---------- start ---------- */
-  $('go-home').onclick = function () { if (st.code) go('#' + base()); };
+  $('go-home').onclick = function () { if (st.book) go('#' + base()); };
   $('t-back').onclick = function () { go('#' + base()); };
-  $('t-full').onclick = function () { go('#' + base()); };  // from a shared tree to the whole book
+  $('t-full').onclick = function () { go('#'); };  // from a shared tree to the whole book
   $('r-back').onclick = function () { history.length > 1 ? history.back() : go('#' + base()); };
   $('bar-review').onclick = function () { go('#' + base() + '/review'); };
   $('bar-mine').onclick = function () { if (st.book) mine(); };
@@ -1106,7 +1111,7 @@
         var t = st.tree, nf = !!(st.hideF || !st.show.f);
         rpc('book_share_make', { p_code: st.code, p_tree: t.id, p_nf: nf }).then(function (tk) {
           if (!tk) throw new Error('share');
-          closeSheet(); share(location.origin + '/q/' + showQ() + '#s/' + tk, treeTitle(t));
+          closeSheet(); share(PAGE + showQ() + '#s/' + tk, treeTitle(t));
         }).catch(function () { x.disabled = false; toast('ما ضبط، جرّب مرة ثانية.'); });
       };
       s.appendChild(x); b.appendChild(s);

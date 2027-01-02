@@ -1,4 +1,4 @@
-/* شرباكة: the family book (/q/): lays out and draws its trees as SVG, on the screen and as A4 pages
+/* شرباكة: the family book (/qenaat/): lays out and draws its trees as SVG, on the screen and as A4 pages
    (pt units) for the PDF, in the look of «شجرة عائلتي»: teal men, coral women, the mother as a pill over
    her children, gold for what was handwritten in the original, yellow under a name that isn't clear.
    A person: { i, name, g: 'm'|'f', hw, notes: [], top: [], b, d, x, groups: [{ label, kids: [] }] }

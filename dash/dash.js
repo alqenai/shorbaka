@@ -615,7 +615,7 @@
     };
   });
 
-  /* --- «شجرة العائلة»: the private family book's suggestions (book-review.js), as on its page /q/ --- */
+  /* --- «شجرة العائلة»: the private family book's suggestions (book-review.js), as on its page /qenaat/ --- */
   var book = { box: null, data: null, code: '' };
   function bookData() {
     if (book.data) return Promise.resolve(book.data);
@@ -632,11 +632,11 @@
       var box = $('book-box');
       if (!l || !l.code) { box.textContent = ''; box.appendChild(el('p', 'note', 'ما في شجرة عائلة خاصة للحين.')); return; }
       book.code = l.code; book.data = null;
-      $('book-open').href = '/q/#' + l.code; $('book-open').hidden = false;
+      $('book-open').href = '/qenaat/'; $('book-open').hidden = false;
       if (l.title) $('book-title').textContent = l.title;
       root.BOOKREVIEW.mount(box, {
         rpc: rpc, owner: true, book: bookData, upload: bookUpload, toast: toast, newTab: true,
-        link: function (tree, node) { return '/q/#' + book.code + '/t/' + tree + (node ? '/' + node : ''); },
+        link: function (tree, node) { return '/qenaat/#t/' + tree + (node ? '/' + node : ''); },
         reload: function () { book.data = null; }
       });
     }).catch(function (e) {

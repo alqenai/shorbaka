@@ -167,10 +167,7 @@
       });
       it.appendChild(p);
     });
-    if (intro.length && meta.original) {
-      var ob = el('button', 'orig', '📄 افتح المقدمة من الملف الأصلي'); ob.type = 'button';
-      ob.onclick = function () { origPage(1); }; it.appendChild(ob);
-    }
+    // (Ali: no «افتح المقدمة من الملف الأصلي» button under the intro)
     $('h-updated').onclick = function () { makePdf({ name: '', all: true, trees: b.trees }); };
     $('h-title').textContent = meta.title || 'شجرة العائلة';
     $('h-by').textContent = meta.byline ? 'المصدر: ' + meta.byline : '';

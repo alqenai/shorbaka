@@ -12,6 +12,7 @@
      { t: 'ok', i, of_name }   an admin confirms an unclear name: its «؟» go
      { t: 'mod', i, of_name, scope: 'all'|'fam'|'tree', fam, phone }   «أبي أصير مشرف» (the owner agrees by making them admin)
      { t: 'me', i, of_name }   «هذا أنا»: the sender says they are this person (agreeing changes no tree)
+     { t: 'hx', i, of_name, on }   «اخفِ اسمي» / «رجّع اسمي»: the person hides their own name (n.hx), a lock for everyone
      { t: 'remove', i, of_name, was: {name, ...}, under: N }   take a wrongly added person out, with everyone under them */
 (function (root) {
   'use strict';
@@ -108,6 +109,12 @@
       }
       return out;
     }
+    if (op.t === 'hx') {  // a person hides their own name (the database blanks it for everyone but admins and them)
+      var hx = find(out, op.i);
+      if (!hx) throw new Error('missing');
+      if (op.on) hx.hx = true; else delete hx.hx;
+      return out;
+    }
     if (op.t === 'ok') {  // an admin says an unclear name («؟») is right as it is
       var u = find(out, op.i);
       if (!u) throw new Error('missing');
@@ -185,6 +192,7 @@
     if (op.t === 'mom') return { title: (clean(op.name) ? 'تعديل اسم ' : 'شيل اسم ') + (/زوجته/.test(op.label) ? 'الزوجة' : 'الأم') + ' تحت «' + (op.of_name || '') + '»', before: [String(op.label || '').replace(/^N:/, '').replace(/^✍\s*/, '')], after: [clean(op.name) ? ((String(op.label || '').replace(/^N:/, '').replace(/^✍\s*/, '').match(/^(امهم|أمهم|امه|امها|زوجته|ابوهم|أبوهم|والدهم)\s/) || [0, 'امهم'])[1] + ' ' + clean(op.name)) : 'بدون اسم الأم'] };
     if (op.t === 'ok') return { title: 'الاسم صحيح: «' + (op.of_name || '') + '»', before: [op.of_name || ''], after: [clean(String(op.of_name || '').replace(/[؟?]/g, ' '))] };
     if (op.t === 'mod') return { title: 'يبي يصير مشرف على ' + (op.scope === 'all' ? 'كل العائلة' : op.scope === 'fam' ? (/^صفحات/.test(op.fam || '') ? '' : 'عائلة ') + (op.fam || '') : 'شجرة «' + (op.of_name || '') + '»'), before: [], after: ['📞 ' + (op.phone || '')] };
+    if (op.t === 'hx') return { title: (op.on ? 'يبي يخفي اسمه: «' : 'يبي يرجّع اسمه: «') + (op.of_name || '') + '»', before: [op.on ? op.of_name || '' : '🔒'], after: [op.on ? '🔒 اسم مخفي' : op.of_name || ''] };
     if (op.t === 'me') return { title: 'يقول «هذا أنا»: ' + (op.of_name || ''), before: [], after: [] };
     if (op.t === 'dad') return { title: 'إضافة أبو لـ«' + (op.of_name || '') + '»', before: ['—'], after: lines(op.p).concat(['أبو ' + (op.of_name || '')]) };
     if (op.t === 'remove') return { title: 'شيل «' + (op.of_name || '') + '» من الشجرة', before: lines(op.was).concat(op.under ? ['وتحته ' + op.under + ' اسم'] : []), after: ['ينشال من الشجرة' + (op.under ? ' مع اللي تحته' : '')] };

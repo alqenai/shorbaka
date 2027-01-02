@@ -294,6 +294,8 @@
     .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .fact { border: 0; background: #F7F9FA; border-radius: 16px; padding: 12px; text-align: start; }
     .fact .e { font-size: 1.3rem; } .fact b { display: block; font-size: 1.25rem; margin-top: 2px; } .fact small { display: block; font-size: .74rem; color: var(--soft); line-height: 1.6; }
+    .fact.wide { grid-column: 1 / -1; background: var(--sand); } .fact.wide small { color: #7A5F12; }
+    .fact .two { display: flex; gap: 8px; margin-top: 6px; } .fact .two div { flex: 1; background: #fff; border-radius: 12px; padding: 8px 10px; } .fact .two b { margin: 0; color: var(--navy); }
     .fact em { display: block; font-style: normal; font-size: .8rem; font-weight: 600; color: var(--navy); margin-top: 2px; }
   </style>
 </head>
@@ -396,6 +398,6 @@
   <script src="/book-draw.js?v=21"></script>
   <script src="/book-review.js?v=15"></script>
   <script src="/book-pdf.js?v=19"></script>
-  <script src="/book.js?v=59"></script>
+  <script src="/book.js?v=60"></script>
 </body>
 </html>

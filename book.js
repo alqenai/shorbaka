@@ -170,8 +170,7 @@
     $('h-by').textContent = meta.byline ? 'المصدر: ' + meta.byline : '';
     var people = 0;
     b.trees.forEach(function (t) { OPS.walk(t.roots, function (n) { if (!(st.hideF && n.g === 'f')) people++; }); });
-    var sx = b.stats || null; $('h-st2').hidden = !sx;
-    if (sx) { $('h-n-add').textContent = sx.added || 0; $('h-n-ed').textContent = sx.edited || 0; $('h-n-wait').textContent = sx.wait || 0; }
+    $('h-st2').hidden = true;  // new names and edits are on the statistics page now (Ali)
     $('h-n-fam').textContent = st.fams.length; $('h-n-tree').textContent = b.trees.length; $('h-n-ppl').textContent = people.toLocaleString('en-US');
     var trees = function (k) { return k + (k === 1 ? ' شجرة' : k <= 10 ? ' أشجار' : ' شجرة'); };
     var box = $('h-fams'); box.textContent = '';
@@ -267,6 +266,14 @@
     // a few facts, each opens its place in the tree
     var fc = el('div', 'stc'); fc.appendChild(el('h3', '', 'تدري إن…')); var facts = el('div', 'facts'); fc.appendChild(facts);
     var fact = function (e, n, txt, who, fn) { var b = el('button', 'fact'); b.type = 'button'; b.appendChild(el('span', 'e', e)); b.appendChild(el('b', '', n)); b.appendChild(el('small', '', txt)); if (who) b.appendChild(el('em', '', who)); if (fn) b.onclick = fn; facts.appendChild(b); };
+    // what the family added and fixed on Shorbaka (Ali: one small card, not on the home page)
+    var sx = st.book.stats;
+    if (sx) {
+      var sc = el('div', 'fact wide'); sc.appendChild(el('span', 'e', '🌱')); sc.appendChild(el('small', '', 'من بداية النسخة الإلكترونية بموقع شرباكة'));
+      var two = el('div', 'two');
+      [[sx.added || 0, 'اسم جديد'], [sx.edited || 0, 'تعديل']].forEach(function (x) { var c = el('div'); c.appendChild(el('b', '', Number(x[0]).toLocaleString('en-US'))); c.appendChild(el('small', '', x[1])); two.appendChild(c); });
+      sc.appendChild(two); facts.appendChild(sc);
+    }
     var famTop = Object.keys(d.fams).sort(function (a, b) { return d.fams[b] - d.fams[a]; });
     if (d.kidsMax) fact('👨‍👧‍👦', d.kidsMax.c + ' أبناء وبنات', 'أكثر أب عنده أبناء وبنات', d.kidsMax.n.name, function () { go('#' + base() + '/t/' + d.kidsMax.t.id + '/' + d.kidsMax.n.i); });
     if (d.deep) fact('🌳', d.deep.c + ' أجيال', 'أطول سلسلة بشجرة وحدة', famLabel(d.deep.t.fam), function () { go('#' + base() + '/t/' + d.deep.t.id + '/' + d.deep.n.i); });
@@ -277,6 +284,7 @@
     fact('👨', pm + '%', 'رجال وأولاد', d.men.toLocaleString('en-US') + ' اسم');
     if (!st.hideF) fact('👩', (100 - pm) + '%', 'نساء وبنات', d.women.toLocaleString('en-US') + ' اسم');
     if (d.hw) fact('✍', String(d.hw), 'اسم مكتوب بخط اليد بالأصل');
+    if (facts.children.length % 2 === 0) facts.lastChild.style.gridColumn = '1 / -1';  // no lonely card at the end
     grid.appendChild(fc);
     bars('الأسامي بكل عائلة', 'fm', famTop.map(function (f) { return { name: f, v: d.fams[f] }; }), null);
   }

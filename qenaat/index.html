@@ -219,6 +219,9 @@
     .f .tog input:checked { background: var(--teal); } .f .tog input:checked::after { transform: translateX(-20px); }
     .f .seg { display: flex; gap: 6px; } .f .seg button { flex: 1; border: 0; border-radius: 10px; padding: 9px; background: #F1F4F7; font-weight: 600; color: var(--slate); }
     .f .seg button[aria-pressed=true] { background: var(--navy); color: #fff; }
+    .f .pick { display: grid; gap: 8px; } .f .pick button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: right; border: 1.5px solid #DDE3EA; border-radius: 12px; padding: 10px 14px; background: #fff; }
+    .f .pick button b { font-size: 1rem; color: var(--navy); } .f .pick button small { color: var(--slate); font-size: .85rem; }
+    .f .pick button[aria-pressed=true] { background: var(--navy); border-color: var(--navy); } .f .pick button[aria-pressed=true] b, .f .pick button[aria-pressed=true] small { color: #fff; }
     .err { color: #B6483E; font-size: .86rem; text-align: center; margin-top: 8px; }
     .ok { text-align: center; padding: 20px 0 6px; }
     .ok .c { width: 64px; height: 64px; border-radius: 50%; background: #E3F6F4; color: var(--teal); display: grid; place-items: center; font-size: 2rem; margin: 0 auto 12px; }
@@ -400,6 +403,6 @@
   <script src="/book-draw.js?v=21"></script>
   <script src="/book-review.js?v=15"></script>
   <script src="/book-pdf.js?v=19"></script>
-  <script src="/book.js?v=62"></script>
+  <script src="/book.js?v=63"></script>
 </body>
 </html>

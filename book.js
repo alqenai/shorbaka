@@ -53,7 +53,7 @@
   function tidyHash(x) { return x.replace(/^#\//, '#'); }
   var PAGE = location.origin + location.pathname.replace(/index\.html$/, '');
   function link(treeId, nodeId, hideF, withShow) { return PAGE + (withShow ? showQ() : '') + tidyHash('#' + base(hideF) + (treeId ? '/t/' + treeId + (nodeId ? '/' + nodeId : '') : '')); }
-  function view(id) { ['v-wait', 'v-login', 'v-gone', 'v-fail', 'v-home', 'v-tree', 'v-review', 'v-stats'].forEach(function (v) { $(v).hidden = v !== id; }); }
+  function view(id) { ['v-wait', 'v-login', 'v-gone', 'v-fail', 'v-home', 'v-tree', 'v-review', 'v-stats', 'v-links'].forEach(function (v) { $(v).hidden = v !== id; }); }
   var norm = function (s) { return String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064B-\u0652؟?]/g, '').replace(/\s+/g, ' ').trim(); };
 
   /* ---------- loading ---------- */
@@ -61,7 +61,7 @@
     var h = decodeURIComponent(location.hash.replace(/^#/, '')).split('/');
     if ((h[0] || '').trim() === 's') return { share: (h[1] || '').trim() };  // #s/<code>: a shared tree, by its own random code
     var hideF = h[0] === 'nf'; if (hideF || h[0] === '') h.shift();
-    return { hideF: hideF, tree: h[0] === 't' || h[0] === 'v' ? parseInt(h[1], 10) : null, node: h[0] === 't' ? (h[2] || null) : null, view: h[0] === 'v', review: h[0] === 'review', stats: h[0] === 'stats' };
+    return { hideF: hideF, tree: h[0] === 't' || h[0] === 'v' ? parseInt(h[1], 10) : null, node: h[0] === 't' ? (h[2] || null) : null, view: h[0] === 'v', review: h[0] === 'review', stats: h[0] === 'stats', links: h[0] === 'links' };
   }
   function load() {
     var h = parseHash();
@@ -96,7 +96,7 @@
       $('bar-review').hidden = !b.admin;
       if (b.admin) countWaiting();
       loadMe();
-      route();
+      return loadLinks().then(route);
     }).catch(function (e) { view('v-fail'); if (root.console) console.warn(e); });
   }
   function countWaiting() {
@@ -129,6 +129,7 @@
     st.vonly = !!(h.view && h.tree); document.body.classList.toggle('vonly', st.vonly);
     $('t-full').textContent = 'افتح ' + ((st.book.meta || {}).title || 'شجرة العائلة') + ' كاملة';
     if (h.review && st.book.admin) return showReview();
+    if (h.links && st.book.admin) return showLinks();
     if (h.stats) return showStats();
     var t = h.tree ? st.book.trees.filter(function (x) { return x.id === h.tree; })[0] : null;
     if (t) return showTree(t, h.node);
@@ -138,7 +139,7 @@
 
   /* ---------- home ---------- */
   function showHome() {
-    view('v-home'); document.body.classList.remove('wide');
+    view('v-home'); document.body.classList.remove('wide'); st.back = null; pickBar();
     var b = st.book, meta = b.meta || {};
     var orig = $('h-original');
     orig.hidden = !meta.original || !b.admin;  // whole-book files: admins only (people take their family or tree)
@@ -425,6 +426,8 @@
     document.body.classList.add('wide');
     $('t-prev').onclick = function () { if (i > 0) go('#' + base() + '/t/' + all[i - 1].id); };
     $('t-next').onclick = function () { if (i < all.length - 1) go('#' + base() + '/t/' + all[i + 1].id); };
+    if (st.lkRing && st.lkRing !== st.focus) st.lkRing = null;
+    retChip(); pickBar();
     st.zoom = null; st.level = 'fit'; tidyLabel(); treeSugg(); showOpts();
     draw();
     window.scrollTo(0, 0);
@@ -464,16 +467,17 @@
     var t = st.tree, roots = t.roots;
     fitStage();
     var mk = canEdit() && !st.vonly ? marks() : {}, mine = st.me && st.me.tree === t.id ? st.me.i : null;
-    var vf = claimed(t);
+    var vf = claimed(t), lkm = st.vonly ? {} : linkMarks(t.id);
     st.sgMap = {};
     var pend = canEdit() && !st.vonly ? rowsHere().filter(function (r) { return r.op && ['note', 'me', 'mod'].indexOf(r.op.t) < 0; }) : [];
     if (pend.length) { roots = withSugg(roots, pend); mk = {}; }
     var ch = canEdit() && !st.vonly && st.chg && st.chg[t.id] ? st.chg[t.id].m : {};
     $('lg-chg').hidden = !Object.keys(ch).length;
-    if (st.focus || mine || Object.keys(mk).length || Object.keys(vf).length || Object.keys(ch).length) {
+    $('lg-lk').hidden = !Object.keys(lkm).length;
+    if (st.focus || mine || Object.keys(mk).length || Object.keys(vf).length || Object.keys(ch).length || Object.keys(lkm).length) {
       if (!pend.length) roots = JSON.parse(JSON.stringify(roots));
-      OPS.walk(roots, function (n) { if (mk[n.i]) n.fresh = true; if (n.i === mine) n.me = true; if (vf[n.i]) n.vf = true; if (ch[n.i]) { n.chg = ch[n.i].t; n.chBy = ch[n.i].by; } });
-      var f = st.focus && OPS.find(roots, st.focus); if (f) f.hl = true;
+      OPS.walk(roots, function (n) { if (mk[n.i]) n.fresh = true; if (n.i === mine) n.me = true; if (vf[n.i]) n.vf = true; if (ch[n.i]) { n.chg = ch[n.i].t; n.chBy = ch[n.i].by; } if (lkm[n.i]) n.lk = true; });
+      var f = st.focus && OPS.find(roots, st.focus); if (f) { if (st.lkRing === st.focus) f.lkhl = true; else f.hl = true; }
     }
     var cv = $('t-canvas'), fw = cv.clientWidth - 24, fh = cv.clientHeight - 24, box = $('t-svg');
     var pic, fitOf = function (p) { return Math.min(fw / p.w, fh / p.h); };
@@ -485,7 +489,7 @@
     box.innerHTML = pic.svg;
     var svg = box.querySelector('svg');
     svg.setAttribute('width', Math.round(pic.w * st.zoom)); svg.setAttribute('height', Math.round(pic.h * st.zoom));
-    svg.onclick = function (e) { if (st.vonly) return; var g = e.target.closest && e.target.closest('.nd'); if (!g) return; var i = g.getAttribute('data-i'); if (st.sgMap[i]) openSugg(st.sgMap[i]); else openPerson(i); };
+    svg.onclick = function (e) { if (st.vonly) return; var g = e.target.closest && e.target.closest('.nd'); if (!g) return; var i = g.getAttribute('data-i'); if (st.pick) return pickConfirm(i); if (e.target.closest('.lk') && linksOf(st.tree.id, i).length) return openLinks(i); if (st.sgMap[i]) openSugg(st.sgMap[i]); else openPerson(i); };
     if (st.focus) {
       var g = svg.querySelector('.nd[data-i="' + st.focus + '"]');
       if (g) setTimeout(function () {
@@ -578,6 +582,7 @@
       var life = D.lifeLine(n); if (life) pills.appendChild(el('span', 'g', life));
       if (pills.childNodes.length) b.appendChild(pills);
       (n.notes || []).forEach(function (t) { b.appendChild(el('p', 'sub', t)); });
+      linkRows(b, n);
       var s = el('div', 'stack');
       var add = function (txt, cls, fn) { var x = el('button', 'big ' + cls, txt); x.type = 'button'; x.onclick = fn; s.appendChild(x); };
       if (canEdit() && /[؟?]/.test(n.name || '')) add('✓ الاسم صحيح، شيل الأصفر', 'navy', function () {
@@ -605,7 +610,8 @@
       if (n.hx) b.appendChild(el('p', 'meis', isMe ? '🔒 اسمك مخفي، محد يشوفه غيرك والمشرفين' : '🔒 مخفي بطلب صاحبه، يشوفه المشرفين بس'));
       if (isMe && st.me.status === 'yes') add(n.hx ? '🔓 رجّع اسمي' : '🔒 اخفِ اسمي', 'line', function () { need(function () { hxForm(n, !n.hx); }); });
       else if (canEdit() && n.hx) add('🔓 رجّع الاسم', 'line', function () { need(function () { hxForm(n, false); }); });
-      add('🔗 شارك هالشخص', 'sand', function () { share(link(st.tree.id, n.i), n.name); });
+      if (canEdit()) add('🔗 اربطه بشخص بشجرة ثانية', 'line', function () { pickStart(n); });
+      add('📤 شارك هالشخص', 'sand', function () { share(link(st.tree.id, n.i), n.name); });
       b.appendChild(s);
       if (!signedIn()) b.appendChild(el('p', 'small', 'للتعديل والإضافة لازم تسجل دخول (قوقل أو إيميل)، علشان نعرف منو اقترح.'));
       else if (!canEdit()) b.appendChild(el('p', 'small', 'أي تعديل يوصل للمشرفين، ويطلع بالشجرة بعد ما يوافقون عليه.'));
@@ -1277,9 +1283,198 @@
     });
   }
 
+
+  /* ---------- links between trees: a wife in one tree is the same woman as a daughter in another ---------- */
+  function treeById(id) { return (st.book.trees || []).filter(function (x) { return x.id === id; })[0] || null; }
+  // a person in any tree: the node, its parent, and «name father grandfather…» to tell people apart
+  function findIn(t, id) {
+    if (!t) return null;
+    var out = null, par = {};
+    OPS.walk(t.roots, function (n, up) { par[n.i] = up; if (n.i === id) out = { n: n, up: up, t: t }; });
+    if (!out || !out.n.name) return null;
+    var chain = [], cur = out.up, g = 0;
+    while (cur && g++ < 5) { chain.push(String(cur.name || '').split(' ')[0]); cur = par[cur.i]; }
+    out.full = out.n.name + (chain.length ? ' ' + chain.join(' ') : '');
+    out.hidden = st.hideF && out.n.g === 'f';
+    return out;
+  }
+  function loadLinks() {
+    st.links = [];
+    if (!signedIn() || !st.book || st.book.partial) return Promise.resolve();
+    return rpc('book_links').then(function (r) { st.links = r || []; }).catch(function () { st.links = []; });
+  }
+  // this person's links, each seen from this side: the other tree and person
+  function linksOf(tree, i) {
+    var out = [];
+    (st.links || []).forEach(function (l) {
+      if (l.a === tree && l.ai === i) out.push({ id: l.id, k: l.k, t: l.b, i: l.bi });
+      else if (l.b === tree && l.bi === i) out.push({ id: l.id, k: l.k, t: l.a, i: l.ai });
+    });
+    return out.filter(function (x) { var o = findIn(treeById(x.t), x.i); return o && !o.hidden; });
+  }
+  function linkMarks(tree) { var m = {}; (st.links || []).forEach(function (l) { if (l.a === tree) m[l.ai] = true; if (l.b === tree) m[l.bi] = true; }); Object.keys(m).forEach(function (i) { if (!linksOf(tree, i).length) delete m[i]; }); return m; }
+  function relWord(k, n, o) { return k === 'same' ? 'نفس الشخص' : (n.g === 'f' ? 'زوجها' : o && o.n.g === 'm' ? 'زوجها' : 'زوجته'); }
+  function where2(t) { return t.id === st.tree.id ? 'بنفس الشجرة' : 'في شجرة ' + treeTitle(t); }
+  function linkCard(b, n, x) {
+    var o = findIn(treeById(x.t), x.i); if (!o) return;
+    var c = el('div', 'lkcard');
+    c.appendChild(el('span', 'lkr', '🔗 ' + relWord(x.k, n, o)));
+    c.appendChild(el('b', '', o.full));
+    c.appendChild(el('small', '', where2(o.t)));
+    var go1 = el('button', 'big navy', 'افتح مكانه ←'); go1.type = 'button';
+    go1.onclick = function () { jump(n, o); };
+    c.appendChild(go1);
+    if (canEdit() || canEdit(o.t)) {
+      var del = el('button', 'lkdel', 'شيل الربط'); del.type = 'button';
+      del.onclick = function () {
+        del.disabled = true;
+        rpc('book_link_del', { p_id: x.id }).then(loadLinks).then(function () { closeSheet(); draw(); toast('انشال الربط'); })
+          .catch(function () { del.disabled = false; toast('ما ضبط، جرّب مرة ثانية'); });
+      };
+      c.appendChild(del);
+    }
+    b.appendChild(c);
+  }
+  function linkRows(b, n) { linksOf(st.tree.id, n.i).forEach(function (x) { linkCard(b, n, x); }); }
+  function openLinks(id) {
+    var w = where(id); if (!w) return;
+    openSheet(function (b) {
+      b.appendChild(el('h2', '', w.n.name));
+      if (w.line) b.appendChild(el('p', 'sub', w.line));
+      linkRows(b, w.n);
+      var more = el('button', 'big soft', 'كل المعلومات والتعديل'); more.type = 'button'; more.style.marginTop = '8px';
+      more.onclick = function () { openPerson(id); }; b.appendChild(more);
+    });
+  }
+  // open the other tree on that person, with a gold ring, and remember the way back
+  function jump(n, o) {
+    st.back = { tree: st.tree.id, i: n.i, name: String(n.name || '').split(' ')[0] };
+    st.lkRing = o.n.i; closeSheet();
+    go('#' + base() + '/t/' + o.t.id + '/' + o.n.i);
+  }
+  function retChip() {
+    var c = $('t-ret'), b = st.back;
+    var show = !!b && !(b.tree === st.tree.id && st.focus === b.i);
+    c.hidden = !show; if (!show) return;
+    c.textContent = '↩ رجوع لـ' + b.name;
+    c.onclick = function () { st.back = null; st.lkRing = b.i; go('#' + base() + '/t/' + b.tree + '/' + b.i); };
+  }
+
+  /* admins link two people by hand: «اربطه» on one, then find the other in any tree and tap */
+  function pickStart(n) {
+    var w = findIn(st.tree, n.i); if (!w) return;
+    st.pick = { tree: st.tree.id, i: n.i, n: n, full: w.full };
+    closeSheet(); pickBar();
+    toast('دوّر على الشخص الثاني بأي شجرة وطق عليه');
+  }
+  function pickBar() {
+    var bar = $('pick'); if (!bar) return;
+    bar.hidden = !st.pick || $('v-tree').hidden && $('v-home').hidden;
+    if (!st.pick) return;
+    $('pick-t').textContent = 'اختار اللي تبي تربطه مع «' + st.pick.full + '»: افتح شجرته وطق على اسمه';
+  }
+  function pickConfirm(id) {
+    var p = st.pick, a = findIn(treeById(p.tree), p.i), b2 = findIn(st.tree, id);
+    if (!a || !b2) return;
+    if (p.tree === st.tree.id && p.i === id) { toast('هذا نفس الاسم، اختار غيره'); return; }
+    var kind = a.n.g !== b2.n.g ? 'spouse' : 'same';
+    openSheet(function (b) {
+      b.appendChild(el('h2', '', 'اعتمد الربط؟'));
+      var pair = el('div', 'lkpair');
+      [a, b2].forEach(function (o, k) {
+        if (k) pair.appendChild(el('span', 'lkx', '↕'));
+        var c = el('div', 'lkp'); c.appendChild(el('b', '', o.full)); c.appendChild(el('small', '', 'شجرة ' + treeTitle(o.t))); pair.appendChild(c);
+      });
+      b.appendChild(pair);
+      var chips = el('div', 'lkk');
+      [['spouse', 'زوج وزوجة'], ['same', 'نفس الشخص']].forEach(function (c) {
+        var x = el('button', 'chip' + (kind === c[0] ? ' navy' : ' line'), c[1]); x.type = 'button';
+        x.onclick = function () { kind = c[0]; Array.prototype.forEach.call(chips.children, function (y) { y.className = 'chip line'; }); x.className = 'chip navy'; };
+        chips.appendChild(x);
+      });
+      b.appendChild(chips);
+      var s = el('div', 'stack'), ok = el('button', 'big navy', '✓ اعتمد الربط'), again = el('button', 'big soft', 'اختار غيره'), stop = el('button', 'big soft', 'إلغاء الربط');
+      ok.type = again.type = stop.type = 'button';
+      ok.onclick = function () {
+        ok.disabled = true;
+        rpc('book_link_make', { p_a: p.tree, p_ai: p.i, p_b: st.tree.id, p_bi: id, p_kind: kind }).then(loadLinks).then(function () {
+          st.pick = null; pickBar(); closeSheet(); draw(); toast('✓ انربطوا');
+        }).catch(function () { ok.disabled = false; toast('ما ضبط، جرّب مرة ثانية'); });
+      };
+      again.onclick = closeSheet;
+      stop.onclick = function () { st.pick = null; pickBar(); closeSheet(); };
+      s.appendChild(ok); s.appendChild(again); s.appendChild(stop); b.appendChild(s);
+    });
+  }
+
+  /* the suggestion list: found from «زوجته…/زوجها…/امهم…» lines and full names; one tap each */
+  function linkCount() {
+    var c = $('r-links'); if (!c) return;
+    rpc('book_link_sugg').then(function (r) {
+      st.lsugg = r || [];
+      c.hidden = !st.lsugg.length;
+      $('r-links-n').textContent = st.lsugg.length;
+    }).catch(function () { c.hidden = true; });
+  }
+  function showLinks() {
+    view('v-links'); document.body.classList.remove('wide');
+    var box = $('l-box'); box.textContent = 'لحظة…';
+    var shown = 30;
+    var render = function () {
+      box.textContent = '';
+      var rows = (st.lsugg || []).map(function (r) {
+        var a = findIn(treeById(r.a), r.ai), b = findIn(treeById(r.b), r.bi);
+        return a && b ? { r: r, a: a, b: b } : null;
+      }).filter(Boolean);
+      box.appendChild(el('h2', 'lkh', 'اقتراحات الربط'));
+      box.appendChild(el('p', 'lks', rows.length ? rows.length + ' اقتراح. كل واحد بطقة: ✓ اربط أو ✕ مو هو. بعد الربط يطلع 🔗 جنب الاسمين.' : 'ما في اقتراحات الحين.'));
+      var same = rows.filter(function (x) { return x.r.k === 'same'; });
+      if (same.length > 1) {
+        var all = el('button', 'big line', '✓ اربط كل «نفس الشخص» (' + same.length + ')'); all.type = 'button';
+        all.onclick = function () {
+          all.disabled = true;
+          Promise.all(same.map(function (x) { return rpc('book_link_set', { p_id: x.r.id, p_ok: true }); })).then(function () {
+            st.lsugg = st.lsugg.filter(function (r) { return r.k !== 'same'; }); return loadLinks();
+          }).then(function () { toast('✓ انربطوا'); render(); }).catch(function () { all.disabled = false; toast('ما ضبط، جرّب مرة ثانية'); });
+        };
+        box.appendChild(all);
+      }
+      rows.slice(0, shown).forEach(function (x) {
+        var c = el('div', 'lkcard sg');
+        c.appendChild(el('span', 'lkr', x.r.k === 'same' ? '🔗 نفس الشخص' : '🔗 زوج وزوجة'));
+        [x.a, x.b].forEach(function (o, k) {
+          if (k) c.appendChild(el('span', 'lkx', '↕'));
+          var p = el('button', 'lkp', ''); p.type = 'button';
+          p.appendChild(el('b', '', o.full)); p.appendChild(el('small', '', 'شجرة ' + treeTitle(o.t)));
+          p.onclick = function () { go('#' + base() + '/t/' + o.t.id + '/' + o.n.i); };
+          c.appendChild(p);
+        });
+        if (x.r.k === 'spouse' && x.r.why) c.appendChild(el('small', 'lkwhy', 'مكتوب بالشجرة: ' + x.r.why));
+        var row = el('div', 'lkbtn'), yes = el('button', 'chip navy', '✓ اربط'), no = el('button', 'chip line', '✕ مو هو');
+        yes.type = no.type = 'button';
+        var decide = function (ok) {
+          yes.disabled = no.disabled = true;
+          rpc('book_link_set', { p_id: x.r.id, p_ok: ok }).then(function () {
+            st.lsugg = st.lsugg.filter(function (r) { return r.id !== x.r.id; });
+            c.remove(); return ok ? loadLinks() : null;
+          }).catch(function () { yes.disabled = no.disabled = false; toast('ما ضبط، جرّب مرة ثانية'); });
+        };
+        yes.onclick = function () { decide(true); }; no.onclick = function () { decide(false); };
+        row.appendChild(yes); row.appendChild(no); c.appendChild(row);
+        box.appendChild(c);
+      });
+      if (rows.length > shown) {
+        var m = el('button', 'big soft', 'اعرض أكثر'); m.type = 'button';
+        m.onclick = function () { shown += 30; render(); };
+        box.appendChild(m);
+      }
+    };
+    rpc('book_link_sugg').then(function (r) { st.lsugg = r || []; render(); }).catch(function () { box.textContent = 'ما قدرنا نجيب الاقتراحات، جرّب مرة ثانية.'; });
+  }
+
   /* ---------- admins ---------- */
   function showReview() {
-    view('v-review'); document.body.classList.remove('wide');
+    view('v-review'); document.body.classList.remove('wide'); linkCount();
     if (!st.review) st.review = root.BOOKREVIEW.mount($('r-box'), {
       rpc: rpc, owner: !!st.book.owner, book: function () { return st.book; }, upload: upload, toast: toast,
       link: function (tree, node) { return '#t/' + tree + (node ? '/' + node : ''); },
@@ -1305,6 +1500,9 @@
   $('t-full').onclick = function () { go('#'); };  // from a shared tree to the whole book
   $('r-back').onclick = function () { history.length > 1 ? history.back() : go('#' + base()); };
   $('bar-review').onclick = function () { go('#' + base() + '/review'); };
+  $('r-links').onclick = function () { go('#' + base() + '/links'); };
+  $('l-back').onclick = function () { go('#' + base() + '/review'); };
+  $('pick-x').onclick = function () { st.pick = null; pickBar(); };
   $('bar-mine').onclick = function () { if (st.book) mine(); };
   $('bar-in').onclick = function () { signIn(function () { closeSheet(); }); };
   $('t-share').onclick = function () {

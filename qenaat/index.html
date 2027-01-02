@@ -307,6 +307,31 @@
     .stc.users .two { display: flex; gap: 8px; margin-top: 8px; } .stc.users .two div { flex: 1; background: #fff; border-radius: 12px; padding: 8px 10px; } .stc.users .two b { display: block; font-size: 1.25rem; } .stc.users .two small { font-size: .76rem; color: var(--soft); }
     .fact em { display: block; font-style: normal; font-size: .8rem; font-weight: 600; color: var(--navy); margin-top: 2px; }
       .intro-t a.lnk { color: var(--teal); font-weight: 700; text-decoration: none; border-bottom: 1.5px solid currentColor; unicode-bidi: isolate; }
+    /* links between trees */
+    .ret { position: absolute; right: 12px; top: 12px; z-index: 3; border: 0; border-radius: 999px; padding: 8px 14px; background: var(--gold); color: #fff; font: inherit; font-weight: 700; font-size: .84rem; box-shadow: 0 6px 16px rgba(163, 128, 31, .35); }
+    .lkcard { background: #FBF6EA; border-radius: 16px; box-shadow: inset 0 0 0 1px #EAD9A8; padding: 12px 14px; margin: 10px 0; display: grid; gap: 4px; text-align: center; }
+    .lkcard .lkr { color: var(--gold); font-weight: 700; font-size: .82rem; }
+    .lkcard b { font-size: 1rem; line-height: 1.6; }
+    .lkcard small { color: var(--soft); font-size: .78rem; }
+    .lkcard .big { margin-top: 6px; }
+    .lkdel { border: 0; background: none; color: #B6483E; font: inherit; font-size: .8rem; text-decoration: underline; padding: 4px; }
+    .lkcard.sg { background: #fff; box-shadow: 0 0 0 1px var(--line); }
+    .lkp { display: grid; gap: 2px; border: 0; background: #F6F8FA; border-radius: 12px; padding: 8px 10px; font: inherit; color: inherit; text-align: center; }
+    .lkx { color: var(--gold); font-size: .9rem; }
+    .lkwhy { color: var(--soft); font-size: .76rem; }
+    .lkbtn { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+    .lkbtn .chip { padding: 9px 18px; font-size: .9rem; }
+    .lkpair { display: grid; gap: 6px; margin: 12px 0; text-align: center; }
+    .lkk { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
+    .lkh { font-size: 1.2rem; margin: 10px 2px 4px; } .lks { color: var(--soft); font-size: .86rem; margin: 0 2px 12px; line-height: 1.7; }
+    #v-links .big.line { margin-bottom: 10px; }
+    .pick { position: fixed; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30; max-width: 600px; margin: 0 auto; display: flex; align-items: center; gap: 10px; background: var(--navy); color: #fff; border-radius: 16px; padding: 10px 12px; font-size: .84rem; line-height: 1.6; box-shadow: 0 10px 26px rgba(14, 42, 71, .3); }
+    .pick span { flex: 1; }
+    .nd .lk { cursor: pointer; }
+    #r-links { margin-inline-start: auto; }
+    #r-links .bd { font-style: normal; background: var(--gold); color: #fff; border-radius: 999px; padding: 0 7px; font-size: .74rem; }
+    @keyframes lkpulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+    .lk-ring { animation: lkpulse 1.4s ease-in-out 4; }
   </style>
 </head>
 <body>
@@ -359,6 +384,7 @@
       </div>
       <div class="sugg" id="t-sugg" hidden></div>
       <div class="stage">
+        <button class="ret" id="t-ret" type="button" hidden></button>
         <div class="canvas" id="t-canvas"><div id="t-svg"></div></div>
         <div class="tools">
           <button type="button" id="z-in" aria-label="كبّر"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
@@ -369,7 +395,7 @@
       </div>
       <div class="under">
         <p class="hint">اضغط على أي اسم علشان تعدله أو تضيف تحته</p>
-        <div class="legend"><span><i style="border-color:#1FAFA2"></i>رجال وأولاد</span><span><i style="border-color:#F0796D"></i>نساء وبنات</span><span id="lg-hw"><i style="border-color:#A3801F;border-style:dashed"></i>بخط اليد في الأصل</span><span id="lg-unc"><i style="background:#FFE7A3;border-color:#FFE7A3;border-radius:3px"></i>اسم مو واضح</span><span id="lg-chg" hidden><i style="background:#ECE5FB;border-color:#ECE5FB;border-radius:3px"></i>مضاف أو معدّل بعد الأصل (للمشرفين)</span></div>
+        <div class="legend"><span><i style="border-color:#1FAFA2"></i>رجال وأولاد</span><span><i style="border-color:#F0796D"></i>نساء وبنات</span><span id="lg-hw"><i style="border-color:#A3801F;border-style:dashed"></i>بخط اليد في الأصل</span><span id="lg-unc"><i style="background:#FFE7A3;border-color:#FFE7A3;border-radius:3px"></i>اسم مو واضح</span><span id="lg-lk" hidden><i style="background:#A3801F;border-color:#A3801F"></i>🔗 مربوط بشجرة ثانية</span><span id="lg-chg" hidden><i style="background:#ECE5FB;border-color:#ECE5FB;border-radius:3px"></i>مضاف أو معدّل بعد الأصل (للمشرفين)</span></div>
       </div>
       <div class="show" id="t-show"></div>
       <div class="notes" id="t-notes" hidden></div>
@@ -381,8 +407,13 @@
       <div id="s-box"></div>
     </section>
 
+    <section id="v-links" hidden>
+      <div class="crumb"><button class="back" id="l-back" type="button"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>الاقتراحات</button></div>
+      <div id="l-box"></div>
+    </section>
+
     <section id="v-review" hidden>
-      <div class="tv-head"><button class="back" id="r-back" type="button">‹ رجوع</button></div>
+      <div class="crumb"><button class="back" id="r-back" type="button"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>رجوع</button><button class="chip" id="r-links" type="button" hidden>🔗 اقتراحات الربط <em class="bd" id="r-links-n"></em></button></div>
       <div class="review" id="r-box"></div>
     </section>
   </main>
@@ -401,13 +432,14 @@
 
   <div class="dim" id="dim" hidden></div>
   <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true"><div class="grab"></div><div id="sheet-body"></div></div>
+  <div class="pick" id="pick" hidden><span id="pick-t"></span><button class="chip line" id="pick-x" type="button">إلغاء</button></div>
   <div class="toast" id="toast" role="status" hidden></div>
 
   <script src="/vendor/qrcode-generator-2.0.4.js"></script>
   <script src="/account.js?v=15"></script>
-  <script src="/book-draw.js?v=21"></script>
+  <script src="/book-draw.js?v=22"></script>
   <script src="/book-review.js?v=15"></script>
   <script src="/book-pdf.js?v=19"></script>
-  <script src="/book.js?v=67"></script>
+  <script src="/book.js?v=68"></script>
 </body>
 </html>

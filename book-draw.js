@@ -66,7 +66,7 @@
       const f = n.g === 'f', self = !!n.hx && !(SCREEN && n.name), hide = (HIDE_F && f) || self;
       const notes = hide ? [] : (n.chg ? [CHG + (n.chg === 'add' ? (n.chBy ? 'أضافه ' + n.chBy : 'إضافة جديدة') : (n.chBy ? 'عدّله ' + n.chBy : 'معدّل'))] : []).concat(SHOW.dead === 'on' && isDead(n) ? [DEAD + (f ? 'متوفية' : 'متوفي')] : []).concat((n.notes || []).filter(t => !(HIDE_F && womanLine(t)) && lineOk(t)), lifeLine(n) ? [lifeLine(n)] : []);
       return { i: n.i, name: hide ? '' : String(n.name || ''), g: f ? 'f' : 'm', hw: !!n.hw, unc: !hide && /؟/.test(n.name || ''),
-        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, chg: hide ? null : n.chg || null, sgNew: !!n.sgNew, sgEd: !!n.sgEd, sgDel: !!n.sgDel, me: !!n.me, vf: !!n.vf, hidden: hide, hidSelf: self, hxSeen: !!n.hx && !self,
+        notes, top: HIDE_F ? [] : (n.top || []).slice(), hl: !!n.hl, fresh: !!n.fresh, chg: hide ? null : n.chg || null, sgNew: !!n.sgNew, sgEd: !!n.sgEd, sgDel: !!n.sgDel, me: !!n.me, vf: !!n.vf, lk: !!n.lk && !hide, lkhl: !!n.lkhl && !hide, hidden: hide, hidSelf: self, hxSeen: !!n.hx && !self,
         groups: (n.groups || []).map(g => ({ label: g.label && labelOk(g.label) ? (HIDE_F ? (/^✍?\s*(ابو|أبو|والد)/.test(g.label) ? g.label : null) : g.label) : null, kids: (function (ks) { return byAge(ks, ks.map(cp)); })((g.kids || []).filter(k => !(SHOW.dropF && k.g === 'f' && !(k.groups || []).some(g => (g.kids || []).length)))) })) };
     };
     return (roots || []).map(cp);
@@ -229,6 +229,7 @@
     if (n.sgNew) return `<circle class="sg-ring" cx="${cx}" cy="${cy}" r="${BASE.r + 6.5}" fill="#FFF1DC" stroke="#E8912D" stroke-width="2" stroke-dasharray="0.1 3.6" stroke-linecap="round"/>` + sgTag(cx + BASE.r * 0.95, cy - BASE.r * 0.95, '+');
     if (n.sgEd) return `<circle class="sg-ring" cx="${cx}" cy="${cy}" r="${BASE.r + 6.5}" fill="#FFF1DC" stroke="#E8912D" stroke-width="2" stroke-dasharray="0.1 3.6" stroke-linecap="round"/>` + sgTag(cx + BASE.r * 0.95, cy - BASE.r * 0.95, '✎');
     if (n.sgDel) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 6.5}" fill="none" stroke="#E8912D" stroke-width="2" stroke-dasharray="0.1 3.6" stroke-linecap="round"/>` + sgTag(cx + BASE.r * 0.95, cy - BASE.r * 0.95, '−');
+    if (n.lkhl) return `<circle class="lk-ring" cx="${cx}" cy="${cy}" r="${BASE.r + 6}" fill="#F6E3B4" stroke="${C.gold}" stroke-width="2.2"/>`;
     if (n.hl) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5}" fill="${C.unc}" opacity="0.9"/>`;
     if (n.me) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5.5}" fill="#F6E3B4" stroke="${C.gold}" stroke-width="1.2"/>`;
     if (n.fresh) return `<circle cx="${cx}" cy="${cy}" r="${BASE.r + 5}" fill="#FFD9D3"/>`;
@@ -236,6 +237,8 @@
   }
   // the small orange tag on a suggestion: + new, ✎ changed, − to take out
   function sgTag(x, y, t) { const r = BASE.r * 0.5; return `<g transform="translate(${x + r * 0.5},${y - r * 0.5})"><circle r="${r}" fill="#E8912D" stroke="#fff" stroke-width="${r * 0.3}"/><text y="${r * 0.42}" font-size="${r * 1.35}" font-weight="700" fill="#fff" text-anchor="middle">${t}</text></g>`; }
+  // linked to a person in another tree (screen only): a small gold chain on the circle's lower corner
+  function lkBadge(x, y) { const r = BASE.r * 0.56, s = r * 1.3 / 12; return `<g class="lk"><circle cx="${x}" cy="${y}" r="${r}" fill="${C.gold}" stroke="#fff" stroke-width="${r * 0.3}"/><path transform="translate(${x - 12 * s},${y - 12 * s}) scale(${s})" d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`; }
   // «مؤكد»: someone confirmed «هذا أنا» for this person
   function badge(x, y) { const r = BASE.r * 0.45; return `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.boy}" stroke="#fff" stroke-width="${r * 0.35}"/><path d="M${x - r * 0.45},${y}l${r * 0.32},${r * 0.34}l${r * 0.6},-${r * 0.68}" fill="none" stroke="#fff" stroke-width="${r * 0.32}" stroke-linecap="round" stroke-linejoin="round"/>`; }
   // a hidden name. Girls' names hidden from a shared link: an eye with a line through it. Someone who hid
@@ -270,6 +273,7 @@
       out.push(n.hidden ? hidIcon(cx, cy, n.hidSelf) : `<text x="${cx}" y="${cy + BASE.r * 0.36}" font-size="${BASE.r * 0.95}" font-weight="700" fill="${C.navy}" text-anchor="middle">${esc(initial(n.name))}</text>`);
       if (n.vf) out.push(badge(cx + BASE.r * 0.8, cy - BASE.r * 0.8));
       if (n.hxSeen) out.push(hxBadge(cx - BASE.r * 0.8, cy - BASE.r * 0.8));
+      if (n.lk) out.push(lkBadge(cx - BASE.r * 1.1, cy + BASE.r * 0.3));
       const tx = n.x - BASE.r * 2 - 4;
       const lines = (n.top || []).length + 1 + n.nl.length;
       let ty = cy - (lines * BASE.note * 1.3 + (BASE.name - BASE.note)) / 2 + BASE.name * 0.95;
@@ -290,6 +294,7 @@
     out.push(n.hidden ? hidIcon(n.x, cy, n.hidSelf) : `<text x="${n.x}" y="${cy + BASE.r * 0.36}" font-size="${BASE.r * 0.95}" font-weight="700" fill="${C.navy}" text-anchor="middle">${esc(initial(n.name))}</text>`);
     if (n.vf) out.push(badge(n.x + BASE.r * 0.8, cy - BASE.r * 0.8));
     if (n.hxSeen) out.push(hxBadge(n.x - BASE.r * 0.8, cy - BASE.r * 0.8));
+    if (n.lk) out.push(lkBadge(n.x - BASE.r * 1.1, cy + BASE.r * 0.3));
     let ty = cy + BASE.r + 3 + BASE.name * 0.95;
     if (n.unc || n.chg) { const w = tw(n.name, BASE.name, 600); out.push(`<rect x="${n.x - w / 2 - 2}" y="${ty - BASE.name * 0.95}" width="${w + 4}" height="${BASE.name * 1.3}" rx="2.5" fill="${n.unc ? C.unc : '#ECE5FB'}"/>`); }
     out.push(`<text x="${n.x}" y="${ty}" font-size="${BASE.name}" font-weight="600" fill="${n.hw ? C.gold : C.navy}" text-anchor="middle" direction="rtl">${esc(n.name)}</text>`);

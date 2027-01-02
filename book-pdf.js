@@ -1,4 +1,4 @@
-/* شرباكة: the family book (/q/) as A4 PDF pages, made in the browser: one family, or one tree.
+/* شرباكة: the family book (/qenaat/) as A4 PDF pages, made in the browser: one family, or one tree.
    Pages as in the printed book: a cover, then each tree on its own page(s) (a big tree runs over several,
    «ذرية X»), with the book's title and the family on the top border, the collector and the site at the
    foot, and a QR in the corner that opens that tree on the site.

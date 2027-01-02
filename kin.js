@@ -1589,7 +1589,7 @@
           root.ACCOUNT.ready.then(function () { dashCheck(root.ACCOUNT.user()); });
         }
       }
-      // A private family book this account can open (/q/#code): its own line in the menu.
+      // A private family book this account can open (/qenaat/): its own line in the menu.
       var acctBook = $('acct-book');
       if (acctBook) {
         var bookCheck = function (u) {
@@ -1598,7 +1598,7 @@
           if (u && a && a.bookLink) a.bookLink().then(function (b) {
             var now = a.user();
             if (!b || !b.code || !now || now.id !== u.id) return;
-            acctBook.href = '/q/#' + b.code;
+            acctBook.href = '/qenaat/';
             if (b.title) $('acct-book-t').textContent = b.title;
             acctBook.hidden = false;
           });

@@ -268,13 +268,15 @@
     var fc = el('div', 'stc'); fc.appendChild(el('h3', '', 'تدري إن…')); var facts = el('div', 'facts'); fc.appendChild(facts);
     var fact = function (e, n, txt, who, fn) { var b = el('button', 'fact'); b.type = 'button'; b.appendChild(el('span', 'e', e)); b.appendChild(el('b', '', n)); b.appendChild(el('small', '', txt)); if (who) b.appendChild(el('em', '', who)); if (fn) b.onclick = fn; facts.appendChild(b); };
     var famTop = Object.keys(d.fams).sort(function (a, b) { return d.fams[b] - d.fams[a]; });
-    if (d.kidsMax) fact('👨‍👧‍👦', d.kidsMax.c + ' عيال', 'أكثر واحد عنده عيال', d.kidsMax.n.name, function () { go('#' + base() + '/t/' + d.kidsMax.t.id + '/' + d.kidsMax.n.i); });
+    if (d.kidsMax) fact('👨‍👧‍👦', d.kidsMax.c + ' أبناء وبنات', 'أكثر أب عنده أبناء وبنات', d.kidsMax.n.name, function () { go('#' + base() + '/t/' + d.kidsMax.t.id + '/' + d.kidsMax.n.i); });
     if (d.deep) fact('🌳', d.deep.c + ' أجيال', 'أطول سلسلة بشجرة وحدة', famLabel(d.deep.t.fam), function () { go('#' + base() + '/t/' + d.deep.t.id + '/' + d.deep.n.i); });
     if (famTop[0]) fact('🏠', d.fams[famTop[0]].toLocaleString('en-US') + ' اسم', 'أكبر عائلة بالأسامي', famTop[0]);
     var once = d.list.filter(function (e) { return e.m + e.f === 1; }).length;
     fact('✨', String(once), 'اسم ما تكرر ولا مرة');
+    var pm = Math.round(d.men / Math.max(1, d.men + d.women) * 100);
+    fact('👨', pm + '%', 'رجال وأولاد', d.men.toLocaleString('en-US') + ' اسم');
+    if (!st.hideF) fact('👩', (100 - pm) + '%', 'نساء وبنات', d.women.toLocaleString('en-US') + ' اسم');
     if (d.hw) fact('✍', String(d.hw), 'اسم مكتوب بخط اليد بالأصل');
-    if (!st.hideF) fact('⚖️', Math.round(d.men / Math.max(1, d.men + d.women) * 100) + '%', 'رجال وأولاد، والباقي نساء وبنات');
     grid.appendChild(fc);
     bars('الأسامي بكل عائلة', 'fm', famTop.map(function (f) { return { name: f, v: d.fams[f] }; }), null);
   }

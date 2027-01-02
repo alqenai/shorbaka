@@ -274,24 +274,6 @@
       [[sx.added || 0, 'اسم جديد'], [sx.edited || 0, 'تعديل']].forEach(function (x) { var c = el('div'); c.appendChild(el('b', '', Number(x[0]).toLocaleString('en-US'))); c.appendChild(el('small', '', x[1])); two.appendChild(c); });
       sc.appendChild(two); facts.appendChild(sc);
     }
-    // who is on it: accounts that opened the book, its admins, and the way to become one
-    if (sx && sx.users != null) {
-      var uc = el('div', 'fact wide'); uc.appendChild(el('span', 'e', '👥')); uc.appendChild(el('small', '', 'على موقع شرباكة'));
-      var two2 = el('div', 'two');
-      [[sx.users, 'مستخدم'], [sx.admins || 1, 'مشرف']].forEach(function (x) { var c = el('div'); c.appendChild(el('b', '', Number(x[0]).toLocaleString('en-US'))); c.appendChild(el('small', '', x[1])); two2.appendChild(c); });
-      uc.appendChild(two2);
-      if (!st.book.admin) {
-        var mb = el('button', 'big navy', '🛡 أبي أصير مشرف'); mb.type = 'button'; mb.style.marginTop = '10px';
-        mb.onclick = function () {
-          var me = st.me && st.me.status === 'yes' ? st.book.trees.filter(function (t) { return t.id === st.me.tree; })[0] : null;
-          var n = me && OPS.find(me.roots, st.me.i);
-          if (!n) { toast('حدد اسمك أول: دوّر عليه بالشجرة واضغط «هذا أنا»'); return; }
-          st.tree = me; need(function () { modForm(n); });
-        };
-        uc.appendChild(mb);
-      }
-      facts.appendChild(uc);
-    }
     var famTop = Object.keys(d.fams).sort(function (a, b) { return d.fams[b] - d.fams[a]; });
     if (d.kidsMax) fact('👨‍👧‍👦', d.kidsMax.c + ' أبناء وبنات', 'أكثر أب عنده أبناء وبنات', d.kidsMax.n.name, function () { go('#' + base() + '/t/' + d.kidsMax.t.id + '/' + d.kidsMax.n.i); });
     if (d.deep) fact('🌳', d.deep.c + ' أجيال', 'أطول سلسلة بشجرة وحدة', famLabel(d.deep.t.fam), function () { go('#' + base() + '/t/' + d.deep.t.id + '/' + d.deep.n.i); });
@@ -305,6 +287,24 @@
     if (facts.children.length % 2 === 0) facts.lastChild.style.gridColumn = '1 / -1';  // no lonely card at the end
     grid.appendChild(fc);
     bars('الأسامي بكل عائلة', 'fm', famTop.map(function (f) { return { name: f, v: d.fams[f] }; }), null);
+    // at the bottom (Ali): who is on it: accounts that opened the book, its admins, and the way to become one
+    if (sx && sx.users != null) {
+      var uc = el('div', 'stc users'); uc.appendChild(el('span', 'e', '👥')); uc.appendChild(el('small', '', 'على موقع شرباكة'));
+      var two2 = el('div', 'two');
+      [[sx.users, 'مستخدم'], [sx.admins || 1, 'مشرف']].forEach(function (x) { var c = el('div'); c.appendChild(el('b', '', Number(x[0]).toLocaleString('en-US'))); c.appendChild(el('small', '', x[1])); two2.appendChild(c); });
+      uc.appendChild(two2);
+      if (!st.book.admin) {
+        var mb = el('button', 'big navy', '🛡 أبي أصير مشرف'); mb.type = 'button'; mb.style.marginTop = '10px';
+        mb.onclick = function () {
+          var me = st.me && st.me.status === 'yes' ? st.book.trees.filter(function (t) { return t.id === st.me.tree; })[0] : null;
+          var n = me && OPS.find(me.roots, st.me.i);
+          if (!n) { toast('حدد اسمك أول: دوّر عليه بالشجرة واضغط «هذا أنا»'); return; }
+          st.tree = me; need(function () { modForm(n); });
+        };
+        uc.appendChild(mb);
+      }
+      box.appendChild(uc);
+    }
   }
 
   function search() {
